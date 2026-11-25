@@ -40,6 +40,7 @@ public class GuardEnumFSM : MonoBehaviour
 
     private NavMeshAgent agent;
     private VisionSensor vision;
+    private HearingSensor hearing;
 
     // Patrol
     private int patrolIndex = -1;
@@ -69,6 +70,17 @@ public class GuardEnumFSM : MonoBehaviour
     {
         agent = GetComponent<NavMeshAgent>();
         vision = GetComponent<VisionSensor>();
+        hearing = GetComponent<HearingSensor>();
+    }
+
+    private void OnEnable()
+    {
+        if (hearing != null) hearing.NoiseHeard += OnNoiseHeard;
+    }
+
+    private void OnDisable()
+    {
+        if (hearing != null) hearing.NoiseHeard -= OnNoiseHeard;
     }
 
     private void Start()
@@ -263,7 +275,7 @@ public class GuardEnumFSM : MonoBehaviour
 
     // ---------- Input from other systems ----------
 
-    // Called by the HearingSensor (Phase 7) when a noise is inside the hearing radius.
+    // Called by the HearingSensor when a noise is inside the hearing radius.
     public void OnNoiseHeard(Vector3 position)
     {
         if (currentState == GuardState.Chase) return; // already chasing

@@ -29191,6 +29191,7 @@ GameObject:
   - component: {fileID: 321310049}
   - component: {fileID: 321310050}
   - component: {fileID: 321310051}
+  - component: {fileID: 321310052}
   m_Layer: 0
   m_Name: Guard
   m_TagString: Untagged
@@ -29389,6 +29390,19 @@ MonoBehaviour:
   waitTimeAtSearchPoint: 1.5
   searchTimeout: 10
   currentState: 0
+--- !u!114 &321310052
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 321310042}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 752d8ad4cd3f0794e97672c62f3b912a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HearingSensor
+  hearingMultiplier: 1
 --- !u!1 &323187227
 GameObject:
   m_ObjectHideFlags: 0
@@ -185747,6 +185761,7 @@ GameObject:
   - component: {fileID: 1910994339}
   - component: {fileID: 1910994338}
   - component: {fileID: 1910994337}
+  - component: {fileID: 1910994341}
   m_Layer: 0
   m_Name: TestPlayer
   m_TagString: Player
@@ -185849,6 +185864,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1910994341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1910994336}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76abec554f9728741a72adfab10e989f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TestNoiseEmitter
+  radius: 8
 --- !u!1 &1911389703
 GameObject:
   m_ObjectHideFlags: 0
