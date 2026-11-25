@@ -137,6 +137,8 @@ public class ChaseState : IState
 
 // ---------------------------------------------------------------
 // SEARCH: visit random reachable points around the last known position.
+// From an alert, the first point is the reported position itself,
+// and the 10 s countdown starts only once the guard has arrived there.
 // ---------------------------------------------------------------
 public class SearchState : IState
 {
@@ -146,6 +148,7 @@ public class SearchState : IState
     private bool waiting;
     private float waitTimer;
     private float timer;
+    private bool travelling; // walking to the alert position, countdown not started yet
 
     public SearchState(GuardClassFSM guard) { this.guard = guard; }
     public string Name => "Search";
@@ -157,12 +160,23 @@ public class SearchState : IState
         timer = 0f;
         index = 0;
         waiting = false;
-        GeneratePoints();
+
+        bool fromAlert = guard.GoToCenterFirst;
+        guard.GoToCenterFirst = false;
+
+        GeneratePoints(fromAlert);
+        travelling = fromAlert && points.Count > 0;
         if (points.Count > 0) guard.Agent.SetDestination(points[0]);
     }
 
     public void Tick()
     {
+        if (travelling)
+        {
+            if (guard.HasArrived()) travelling = false;   // arrived: the countdown starts now
+            else return;
+        }
+
         timer += Time.deltaTime;
         if (timer >= guard.SearchTimeout)
         {
@@ -192,10 +206,16 @@ public class SearchState : IState
 
     public void Exit() { }
 
-    private void GeneratePoints()
+    private void GeneratePoints(bool addLastKnownFirst)
     {
         points.Clear();
         NavMeshPath path = new NavMeshPath();
+
+        if (addLastKnownFirst &&
+            NavMesh.SamplePosition(guard.SearchCenter, out NavMeshHit first, 3f, NavMesh.AllAreas))
+        {
+            points.Add(first.position);
+        }
 
         for (int i = 0; i < guard.SearchPointCount; i++)
         {
@@ -214,7 +234,8 @@ public class SearchState : IState
             }
         }
 
-        Debug.Log($"[FSM-v2] {guard.name}: search points generated: {points.Count}/{guard.SearchPointCount} around {guard.SearchCenter}");
+        string extra = addLastKnownFirst ? " (first = reported position)" : "";
+        Debug.Log($"[FSM-v2] {guard.name}: search points generated: {points.Count}{extra} around {guard.SearchCenter}");
     }
 }
 

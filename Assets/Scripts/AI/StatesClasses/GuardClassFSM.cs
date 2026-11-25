@@ -8,6 +8,9 @@ using UnityEngine.AI;
 public class GuardClassFSM : MonoBehaviour
 {
     [Header("Patrol")]
+    [Tooltip("Parent object whose children are the waypoints, in order (easiest way).")]
+    [SerializeField] private Transform patrolRoute;
+    [Tooltip("Optional: waypoints one by one. Used only if Patrol Route is empty.")]
     [SerializeField] private Transform[] patrolPoints;
     [SerializeField] private float patrolSpeed = 2f;
     [SerializeField] private float waitTimeAtPoint = 1.5f;
@@ -54,6 +57,7 @@ public class GuardClassFSM : MonoBehaviour
     public Vector3 NoisePosition { get; set; }
     public Vector3 SearchCenter { get; set; }
     public int PatrolIndex { get; set; } = -1;
+    public bool GoToCenterFirst { get; set; } // true when the search starts from an alert
 
     // ----- The five states -----
     public PatrolState Patrol { get; private set; }
@@ -71,6 +75,9 @@ public class GuardClassFSM : MonoBehaviour
         Vision = GetComponent<VisionSensor>();
         hearing = GetComponent<HearingSensor>();
 
+        // Different priorities so guards can push past each other instead of blocking.
+        Agent.avoidancePriority = UnityEngine.Random.Range(30, 70);
+
         Patrol = new PatrolState(this);
         Suspicious = new SuspiciousState(this);
         Chase = new ChaseState(this);
@@ -81,25 +88,35 @@ public class GuardClassFSM : MonoBehaviour
     private void OnEnable()
     {
         if (hearing != null) hearing.NoiseHeard += OnNoiseHeard;
+        AlertManager.AlertRaised += OnAlertReceived;
     }
 
     private void OnDisable()
     {
         if (hearing != null) hearing.NoiseHeard -= OnNoiseHeard;
+        AlertManager.AlertRaised -= OnAlertReceived;
     }
 
     private void Start()
     {
+        // Build the waypoint list from the route's children, if a route is assigned.
+        if (patrolRoute != null)
+        {
+            patrolPoints = new Transform[patrolRoute.childCount];
+            for (int i = 0; i < patrolPoints.Length; i++)
+                patrolPoints[i] = patrolRoute.GetChild(i);
+        }
+
         if (patrolPoints == null || patrolPoints.Length == 0)
         {
-            Debug.LogError("GuardClassFSM: assign patrol points in the Inspector.", this);
+            Debug.LogError($"GuardClassFSM on {name}: assign a Patrol Route (or Patrol Points).", this);
             enabled = false;
             return;
         }
 
         current = Patrol;
         currentStateName = current.Name;
-        Debug.Log($"[FSM-v2] {name}: start in Patrol");
+        Debug.Log($"[FSM-v2] {name}: start in Patrol ({patrolPoints.Length} waypoints)");
         current.Enter();
     }
 
@@ -107,7 +124,10 @@ public class GuardClassFSM : MonoBehaviour
     {
         // Seeing the player beats everything (except being already in Chase).
         if (Vision.IsSeeing && current != Chase)
+        {
             ChangeState(Chase, $"saw player at {Vision.LastSeenDistance:F1} m");
+            AlertManager.Report(Vision.LastSeenPosition, gameObject); // tell the other guards
+        }
 
         current.Tick();
     }
@@ -136,6 +156,26 @@ public class GuardClassFSM : MonoBehaviour
             ChangeState(Suspicious, $"heard a noise {FlatDistance(transform.position, position):F1} m away");
     }
 
+    // Called when ANOTHER guard reports the player.
+    private void OnAlertReceived(Vector3 position, GameObject source)
+    {
+        if (current == null || source == gameObject || current == Chase) return;
+
+        string who = source != null ? source.name : "unknown";
+        SearchCenter = position;
+        GoToCenterFirst = true;
+
+        if (current == Search)
+        {
+            Debug.Log($"[FSM-v2] {name}: new alert from {who}, restarting search at the reported position");
+            Search.Enter();
+        }
+        else
+        {
+            ChangeState(Search, $"alert from {who}");
+        }
+    }
+
     public void RaisePlayerCaught()
     {
         PlayerCaught?.Invoke();
@@ -156,6 +196,7 @@ public class GuardClassFSM : MonoBehaviour
     {
         PatrolIndex = (PatrolIndex + 1) % patrolPoints.Length;
         Agent.SetDestination(patrolPoints[PatrolIndex].position);
+        Debug.Log($"[FSM-v2] {name}: going to patrol point {PatrolIndex + 1}/{patrolPoints.Length} (floor y={patrolPoints[PatrolIndex].position.y:F1})");
     }
 
     public bool HasArrived()
