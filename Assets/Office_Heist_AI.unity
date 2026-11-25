@@ -29190,6 +29190,7 @@ GameObject:
   - component: {fileID: 321310044}
   - component: {fileID: 321310049}
   - component: {fileID: 321310050}
+  - component: {fileID: 321310051}
   m_Layer: 0
   m_Name: Guard
   m_TagString: Untagged
@@ -29321,7 +29322,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 321310042}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5f2071da4dba0f54595937c32638b569, type: 3}
   m_Name: 
@@ -29358,6 +29359,36 @@ MonoBehaviour:
   debugAngle: 0
   debugRayHit: 
   debugHiddenTimer: 0
+--- !u!114 &321310051
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 321310042}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71fb6794726fd2d4cadce8a657eb9998, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GuardEnumFSM
+  patrolPoints:
+  - {fileID: 382112132}
+  - {fileID: 1122976886}
+  - {fileID: 1808801462}
+  - {fileID: 634780038}
+  patrolSpeed: 2
+  waitTimeAtPoint: 1.5
+  suspiciousDuration: 3
+  turnSpeed: 180
+  chaseSpeed: 4.5
+  repathInterval: 0.2
+  catchDistance: 1.2
+  searchSpeed: 3
+  searchPointCount: 3
+  searchRadius: 6
+  waitTimeAtSearchPoint: 1.5
+  searchTimeout: 10
+  currentState: 0
 --- !u!1 &323187227
 GameObject:
   m_ObjectHideFlags: 0
@@ -185812,7 +185843,7 @@ Transform:
   m_GameObject: {fileID: 1910994336}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -14, y: 1, z: 0}
+  m_LocalPosition: {x: -5, y: 1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
