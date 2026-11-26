@@ -9,21 +9,24 @@ public class ServerRoomOperator : MonoBehaviour
 {
     [Header("Work points (children of this parent, all inside the room)")]
     [SerializeField] private Transform workPointsParent;
+    [SerializeField] private bool randomOrder = false;   // false = W1, W2, W3... in order, then loop
     [SerializeField] private float walkSpeed = 1.2f;
     [SerializeField] private float waitMin = 3f;
-    [SerializeField] private float waitMax = 6f;
+    [SerializeField] private float waitMax = 3f;
     [SerializeField] private float turnSpeed = 180f;
 
     [Header("Alarm")]
-    [SerializeField] private float reportInterval = 5f;  // re-report the thief position while still seeing him
-    [SerializeField] private float calmDownTime = 4f;    // seconds without seeing him before going back to work
+    [SerializeField] private float reportInterval = 5f;
+    [SerializeField] private float calmDownTime = 4f;
 
     public string currentStateName = "Working"; // debug only
+
     private enum OperatorState { Working, Alarmed }
 
     private NavMeshAgent agent;
     private VisionSensor vision;
     private Transform[] workPoints;
+    private Vector3[] destinations;
     private OperatorState state = OperatorState.Working;
     private int currentIndex = -1;
     private bool waiting = true;
@@ -47,11 +50,26 @@ public class ServerRoomOperator : MonoBehaviour
             return;
         }
 
-        workPoints = new Transform[workPointsParent.childCount];
-        for (int i = 0; i < workPoints.Length; i++)
+        int count = workPointsParent.childCount;
+        workPoints = new Transform[count];
+        destinations = new Vector3[count];
+
+        for (int i = 0; i < count; i++)
+        {
             workPoints[i] = workPointsParent.GetChild(i);
 
-        Debug.Log($"[Operator] {name}: start working ({workPoints.Length} work points)");
+            if (NavMesh.SamplePosition(workPoints[i].position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+            {
+                destinations[i] = hit.position;
+            }
+            else
+            {
+                destinations[i] = workPoints[i].position;
+                Debug.LogWarning($"[Operator] {name}: work point {workPoints[i].name} is NOT on the NavMesh, move it onto the blue area");
+            }
+        }
+
+        Debug.Log($"[Operator] {name}: start working ({count} work points)");
         waitUntil = Time.time; // go to the first point immediately
     }
 
@@ -91,21 +109,26 @@ public class ServerRoomOperator : MonoBehaviour
         {
             waiting = true;
             waitUntil = Time.time + Random.Range(waitMin, waitMax);
+            Debug.Log($"[Operator] {name}: arrived at work point {currentIndex + 1}/{workPoints.Length}, waiting");
         }
     }
 
     private void GoToNextWorkPoint()
     {
-        int next = currentIndex;
-        if (workPoints.Length > 1)
+        int next;
+        if (randomOrder && workPoints.Length > 1)
         {
+            next = currentIndex;
             while (next == currentIndex) next = Random.Range(0, workPoints.Length);
         }
-        else next = 0;
+        else
+        {
+            next = (currentIndex + 1) % workPoints.Length;
+        }
 
         currentIndex = next;
         agent.isStopped = false;
-        agent.SetDestination(workPoints[currentIndex].position);
+        agent.SetDestination(destinations[currentIndex]);
         waiting = false;
         Debug.Log($"[Operator] {name}: going to work point {currentIndex + 1}/{workPoints.Length}");
     }
@@ -116,7 +139,7 @@ public class ServerRoomOperator : MonoBehaviour
         currentStateName = "Alarmed";
         agent.isStopped = true;
         agent.ResetPath();
-        nextReportTime = Time.time; // report immediately
+        nextReportTime = Time.time;
         Debug.Log($"[Operator] {name}: SPOTTED THE THIEF at {vision.LastSeenPosition}, calling the guards");
     }
 
