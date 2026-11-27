@@ -1,6 +1,8 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 // Sees the target if: close enough, inside the cone, and nothing blocks the ray.
+// Walls and props block the view. Other characters (guards, operator) do NOT.
 // Anti-flicker: short delay before "seen" / "lost" + a small margin once already seeing.
 public class VisionSensor : MonoBehaviour
 {
@@ -36,6 +38,9 @@ public class VisionSensor : MonoBehaviour
     private float hiddenTimer;
     private bool prevVisibleNow;
 
+    // Reused every frame (no memory garbage).
+    private readonly RaycastHit[] hitBuffer = new RaycastHit[32];
+
     private void Start()
     {
         FindTarget();
@@ -56,7 +61,7 @@ public class VisionSensor : MonoBehaviour
         if (target == null) { FindTarget(); if (target == null) return; }
 
         bool visibleNow = CheckVisible(IsSeeing, out float dist);
-                if (visibleNow != prevVisibleNow)
+        if (visibleNow != prevVisibleNow)
         {
             prevVisibleNow = visibleNow;
             Debug.Log($"[VisionSensor-debug] {name}: visibleNow={visibleNow} dist={debugDistance:F1} angle={debugAngle:F0} ray={debugRayHit}");
@@ -106,15 +111,38 @@ public class VisionSensor : MonoBehaviour
         if (dist > viewDistance + (useMargin ? rangeMargin : 0f)) return false;
         if (angle > viewAngle + (useMargin ? angleMargin : 0f)) return false;
 
-        // Ray from the eye to the target: it must hit the target first, not a wall.
-        if (Physics.Raycast(eye, toTarget.normalized, out RaycastHit hit, dist + 0.1f, ~0, QueryTriggerInteraction.Ignore))
+        // Ray from the eye to the target. We look at ALL hits and keep the nearest one that counts.
+        // Ignored: our own colliders, and other characters (anything with a NavMeshAgent
+        // that is not the target). So a guard standing in the way does not hide the thief.
+        int count = Physics.RaycastNonAlloc(eye, toTarget.normalized, hitBuffer, dist + 0.1f, ~0, QueryTriggerInteraction.Ignore);
+
+        float nearest = float.MaxValue;
+        Transform nearestT = null;
+
+        for (int i = 0; i < count; i++)
         {
-            debugRayHit = hit.transform.name;
-            return hit.transform == target || hit.transform.IsChildOf(target);
+            Transform t = hitBuffer[i].collider.transform;
+
+            if (t.IsChildOf(transform)) continue; // my own body
+
+            bool isTarget = t == target || t.IsChildOf(target);
+            if (!isTarget && t.GetComponentInParent<NavMeshAgent>() != null) continue; // another guard / operator
+
+            if (hitBuffer[i].distance < nearest)
+            {
+                nearest = hitBuffer[i].distance;
+                nearestT = t;
+            }
         }
 
-        debugRayHit = "(nothing hit)";
-        return false;
+        if (nearestT == null)
+        {
+            debugRayHit = "(nothing hit)";
+            return false;
+        }
+
+        debugRayHit = nearestT.name;
+        return nearestT == target || nearestT.IsChildOf(target);
     }
 
     // Draws the cone in the Scene view (green = nothing, red = seeing).

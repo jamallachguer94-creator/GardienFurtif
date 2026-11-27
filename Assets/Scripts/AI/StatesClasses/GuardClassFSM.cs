@@ -30,6 +30,8 @@ public class GuardClassFSM : MonoBehaviour
     [SerializeField] private float searchRadius = 6f;
     [SerializeField] private float waitTimeAtSearchPoint = 1.5f;
     [SerializeField] private float searchTimeout = 10f;
+    [Tooltip("While searching, a new alert closer than this (metres) to the current search center is ignored.")]
+    [SerializeField] private float alertIgnoreRadius = 2f;
 
     [Header("Debug (read only)")]
     [SerializeField] private string currentStateName;
@@ -156,10 +158,15 @@ public class GuardClassFSM : MonoBehaviour
             ChangeState(Suspicious, $"heard a noise {FlatDistance(transform.position, position):F1} m away");
     }
 
-    // Called when ANOTHER guard reports the player.
+    // Called when ANOTHER guard (or the operator) reports the player.
     private void OnAlertReceived(Vector3 position, GameObject source)
     {
         if (current == null || source == gameObject || current == Chase) return;
+
+        // Already searching around this same spot: ignore the repeat, don't restart the search.
+        // (3D distance, so an alert on another floor at the same x,z is NOT ignored.)
+        if (current == Search && Vector3.Distance(position, SearchCenter) < alertIgnoreRadius)
+            return;
 
         string who = source != null ? source.name : "unknown";
         SearchCenter = position;
@@ -167,7 +174,7 @@ public class GuardClassFSM : MonoBehaviour
 
         if (current == Search)
         {
-            Debug.Log($"[FSM-v2] {name}: new alert from {who}, restarting search at the reported position");
+            Debug.Log($"[FSM-v2] {name}: new alert from {who} at a different place, restarting search");
             Search.Enter();
         }
         else
