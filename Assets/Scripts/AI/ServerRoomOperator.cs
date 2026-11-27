@@ -9,8 +9,8 @@ public class ServerRoomOperator : MonoBehaviour
 {
     [Header("Work points (children of this parent, all inside the room)")]
     [SerializeField] private Transform workPointsParent;
-    [SerializeField] private bool randomOrder = false;   // false = W1, W2, W3... in order, then loop
-    [SerializeField] private float walkSpeed = 1.2f;
+    [SerializeField] private bool randomOrder = false;
+    [SerializeField] private float walkSpeed = 1.4f;
     [SerializeField] private float waitMin = 3f;
     [SerializeField] private float waitMax = 3f;
     [SerializeField] private float turnSpeed = 180f;
@@ -18,6 +18,9 @@ public class ServerRoomOperator : MonoBehaviour
     [Header("Alarm")]
     [SerializeField] private float reportInterval = 5f;
     [SerializeField] private float calmDownTime = 4f;
+
+    [Header("Character (optional, found in children if empty)")]
+    [SerializeField] private Animator animator;
 
     public string currentStateName = "Working"; // debug only
 
@@ -39,6 +42,7 @@ public class ServerRoomOperator : MonoBehaviour
         agent = GetComponent<NavMeshAgent>();
         vision = GetComponent<VisionSensor>();
         agent.speed = walkSpeed;
+        if (animator == null) animator = GetComponentInChildren<Animator>();
     }
 
     private void Start()
@@ -70,11 +74,13 @@ public class ServerRoomOperator : MonoBehaviour
         }
 
         Debug.Log($"[Operator] {name}: start working ({count} work points)");
-        waitUntil = Time.time; // go to the first point immediately
+        waitUntil = Time.time;
     }
 
     private void Update()
     {
+        UpdateAnimator();
+
         if (vision.IsSeeing)
         {
             if (state != OperatorState.Alarmed) EnterAlarmed();
@@ -97,6 +103,14 @@ public class ServerRoomOperator : MonoBehaviour
         }
 
         Work();
+    }
+
+    private void UpdateAnimator()
+    {
+        if (animator == null) return;
+        animator.SetFloat("Speed", agent.velocity.magnitude);
+        animator.SetBool("Working", state == OperatorState.Working && waiting);
+        animator.SetBool("Alarmed", state == OperatorState.Alarmed);
     }
 
     private void Work()
