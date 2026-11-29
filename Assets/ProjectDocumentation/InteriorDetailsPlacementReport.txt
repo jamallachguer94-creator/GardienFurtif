@@ -1,0 +1,22 @@
+GARDIEN FURTIF - GENERATED INTERIOR DETAILS
+Scene: Office_Heist
+Generated root: InteriorDetails_Generated
+Only small decor props were added to existing dining tables.
+Original FOB_LOD furniture and source prefabs were not modified.
+
+PLACED Mug | Stage_0_rightRoom | Position=(-2.785, 1.995, 5.252)
+PLACED DeskPlant | Stage_0_rightRoom | Position=(-3.464, 1.995, 4.776)
+PLACED Mug | Stage_0_leftRoom | Position=(3.806, 1.995, 5.252)
+PLACED BookPile2 | Stage_0_leftRoom | Position=(4.494, 2.143, 4.940)
+PLACED Mug | Stage_1_leftRoom | Position=(3.806, 5.875, 5.252)
+PLACED DeskPlant | Stage_1_leftRoom | Position=(4.487, 5.875, 4.776)
+PLACED Mug | Stage_1_rightRoom | Position=(-2.785, 5.875, 5.252)
+PLACED BookPile2 | Stage_1_rightRoom | Position=(-3.457, 6.023, 4.940)
+PLACED Mug | Stage_2_leftRoom | Position=(3.806, 9.755, 5.252)
+PLACED BookPile2 | Stage_2_leftRoom | Position=(4.494, 9.903, 4.940)
+PLACED Mug | Stage_2_rightRoom | Position=(-2.785, 9.755, 5.252)
+PLACED DeskPlant | Stage_2_rightRoom | Position=(-3.464, 9.755, 4.776)
+
+Placed decor objects: 12
+Skipped decor objects: 0
+Generated group can be removed without changing the building prefab.
