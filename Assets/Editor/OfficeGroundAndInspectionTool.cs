@@ -70,7 +70,7 @@ public static class OfficeGroundAndInspectionTool
             return;
         }
 
-        Material grass = GetOrCreateGroundMaterial();
+        Material grass = GetOrCreateGroundMaterial(groundWidth, groundDepth);
         if (grass == null)
         {
             EditorUtility.DisplayDialog("Office Environment",
@@ -213,14 +213,20 @@ public static class OfficeGroundAndInspectionTool
         return hasBounds;
     }
 
-    private static Material GetOrCreateGroundMaterial()
+    private static Material GetOrCreateGroundMaterial(float groundWidth, float groundDepth)
     {
         EnsureFolder("Assets/Materials");
         EnsureFolder(GroundMaterialFolder);
 
         Material existing = AssetDatabase.LoadAssetAtPath<Material>(GroundMaterialPath);
+        Vector2 textureTiling = new Vector2(Mathf.Max(1f, groundWidth / 4f), Mathf.Max(1f, groundDepth / 4f));
         if (existing != null)
+        {
+            existing.SetTextureScale("_MainTex", textureTiling);
+            EditorUtility.SetDirty(existing);
+            AssetDatabase.SaveAssets();
             return existing;
+        }
 
         Material source = AssetDatabase.LoadAssetAtPath<Material>(PreferredGrassMaterialPath);
         if (source == null)
@@ -253,10 +259,7 @@ public static class OfficeGroundAndInspectionTool
                 copy.SetColor("_Color", Color.white);
 
             if (source.HasProperty("_MainTex"))
-            {
-                copy.SetTextureScale("_MainTex", source.GetTextureScale("_MainTex"));
                 copy.SetTextureOffset("_MainTex", source.GetTextureOffset("_MainTex"));
-            }
 
             if (source.HasProperty("_BumpMap"))
             {
@@ -274,6 +277,7 @@ public static class OfficeGroundAndInspectionTool
             Debug.LogWarning("[OfficeGroundAndInspectionTool] Grass1 was not found. A temporary natural-green Standard material was created.");
         }
 
+        copy.SetTextureScale("_MainTex", textureTiling);
         copy.SetFloat("_Metallic", 0f);
         copy.SetFloat("_Glossiness", 0.08f);
         AssetDatabase.CreateAsset(copy, GroundMaterialPath);
