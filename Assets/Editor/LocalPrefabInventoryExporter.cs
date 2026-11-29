@@ -45,20 +45,23 @@ public static class LocalPrefabInventoryExporter
             }
 
             string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { folder });
-            var paths = guids
-                .Select(AssetDatabase.GUIDToAssetPath)
-                .Where(p => !string.IsNullOrEmpty(p))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+            var entries = guids
+                .Select(guid => new { Guid = guid, Path = AssetDatabase.GUIDToAssetPath(guid) })
+                .Where(entry => !string.IsNullOrEmpty(entry.Path))
+                .GroupBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.First())
+                .OrderBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
-            if (paths.Length == 0)
+            if (entries.Length == 0)
                 lines.Add("No prefab assets found.");
             else
             {
-                foreach (string assetPath in paths)
+                foreach (var entry in entries)
                 {
-                    lines.Add(Path.GetFileNameWithoutExtension(assetPath) + " | " + assetPath);
+                    lines.Add(Path.GetFileNameWithoutExtension(entry.Path) +
+                        " | GUID: " + entry.Guid +
+                        " | " + entry.Path);
                     total++;
                 }
             }
