@@ -37,8 +37,7 @@ public class GuardClassFSM : MonoBehaviour
     [SerializeField] private string currentStateName;
 
     public event Action PlayerCaught; // Jamal's GameManager can subscribe to this
-
-    // ----- Read-only access for the state classes -----
+    public string CurrentStateName => currentStateName;    // ----- Read-only access for the state classes -----
     public NavMeshAgent Agent { get; private set; }
     public VisionSensor Vision { get; private set; }
     public Transform[] PatrolPoints => patrolPoints;
