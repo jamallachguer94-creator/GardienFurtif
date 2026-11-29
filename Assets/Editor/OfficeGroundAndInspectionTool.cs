@@ -70,6 +70,11 @@ public static class OfficeGroundAndInspectionTool
             return;
         }
 
+        float margin = Mathf.Max(6f, Mathf.Max(buildingBounds.size.x, buildingBounds.size.z) * 0.25f);
+        float groundWidth = Mathf.Max(20f, buildingBounds.size.x + margin * 2f);
+        float groundDepth = Mathf.Max(20f, buildingBounds.size.z + margin * 2f);
+        float groundY = buildingBounds.min.y - 0.04f;
+
         Material grass = GetOrCreateGroundMaterial(groundWidth, groundDepth);
         if (grass == null)
         {
@@ -93,11 +98,6 @@ public static class OfficeGroundAndInspectionTool
         Transform oldGround = generatedRoot.transform.Find(GroundName);
         if (oldGround != null)
             Undo.DestroyObjectImmediate(oldGround.gameObject);
-
-        float margin = Mathf.Max(6f, Mathf.Max(buildingBounds.size.x, buildingBounds.size.z) * 0.25f);
-        float groundWidth = Mathf.Max(20f, buildingBounds.size.x + margin * 2f);
-        float groundDepth = Mathf.Max(20f, buildingBounds.size.z + margin * 2f);
-        float groundY = buildingBounds.min.y - 0.04f;
 
         GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
         ground.name = GroundName;
