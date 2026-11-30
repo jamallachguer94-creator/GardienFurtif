@@ -325,6 +325,9 @@ public class MissionObjectiveTracker : MonoBehaviour
         }
     }
 
+    public bool HasInteractionPromptUI =>
+        interactionPromptRoot != null && interactionPromptText != null;
+
     public void SetInteractionPrompt(string message, Sprite icon = null)
     {
         if (interactionPromptRoot == null) return;
