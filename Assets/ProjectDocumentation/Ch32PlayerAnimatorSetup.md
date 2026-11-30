@@ -66,13 +66,17 @@ The crouch Blend Tree uses Crouch Idle = 0 and Crouched Walk = 0.5.
 
 The player can open and close normal hinged doors with the same interaction key used by mission objects (`E` by default). Approach a door until its interaction prompt appears, then press `E`. Press `E` again to close it. The moving leaf has a physical collider; the interaction zone is separate.
 
-For a scene that already contains `OfficeEnvironment_Generated`, run this one-time, non-destructive editor tool:
+New builds made with `OfficeHeistLevelBuilder` create interactive doors automatically. If `OfficeHeist_Generated` is not already present in the active scene, open `Office_Heist` and run:
+
+`Tools > Gardien Furtif > Office Heist > Build or Rebuild Level`
+
+Run this only when the generated office root does not exist yet. If `OfficeHeist_Generated` already exists and contains your current level, do not rebuild it just to add doors.
+
+For a scene that already contains older generated door frames or static open leaves, run this one-time, non-destructive editor tool:
 
 `Tools > Gardien Furtif > Doors > 01 - Add Interaction To Existing Office Doors`
 
-It detects the existing horizontal and vertical door-frame posts and adds door leaves, hinges, colliders and interaction zones without rebuilding the office or replacing furniture, lights, cameras, or other scene objects. Save the scene with `Ctrl+S` after the tool finishes.
-
-New builds made with `OfficeEnvironmentBuilder` or `OfficeHeistLevelBuilder` create interactive doors automatically. Wide open archways remain open.
+It detects the older horizontal and vertical frame posts or legacy static door leaves and adds hinged leaves, colliders and interaction zones. It disables only the replaced legacy leaf. Existing furniture, lights, cameras and unrelated scene objects are preserved. Save the scene with `Ctrl+S` after the tool finishes. Wide open archways remain open.
 
 The interaction uses the existing MissionManager prompt/closest-interactable system. When another mission object is closer, that object remains the primary interaction target.
 
