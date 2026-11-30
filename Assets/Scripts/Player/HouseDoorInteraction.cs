@@ -25,6 +25,7 @@ public sealed class HouseDoorInteraction : MonoBehaviour
     private Quaternion openRotation;
     private Vector3 worldDoorNormal;
     private bool isOpen;
+    private GUIStyle fallbackPromptStyle;
 
     public bool IsOpen => isOpen;
 
@@ -258,6 +259,60 @@ public sealed class HouseDoorInteraction : MonoBehaviour
                 ? MissionManager.Instance
                 : FindFirstObjectByType<MissionManager>();
         }
+    }
+
+    /// <summary>
+    /// Standalone fallback prompt for scenes where MissionManager / MissionUI
+    /// is not present or has no bound interaction-prompt widgets.
+    /// </summary>
+    private void OnGUI()
+    {
+        if (playersInRange.Count == 0 || FindNearestAvailableDoor() != this)
+            return;
+
+        ResolveMission();
+        if (mission != null)
+        {
+            if (mission.MissionCompleted || mission.MissionFailed)
+                return;
+
+            if (mission.objectiveTracker != null &&
+                mission.objectiveTracker.HasInteractionPromptUI)
+                return;
+        }
+
+        if (fallbackPromptStyle == null)
+        {
+            fallbackPromptStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height / 30f), 22, 34),
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = false,
+                clipping = TextClipping.Clip
+            };
+            fallbackPromptStyle.normal.textColor = Color.white;
+        }
+
+        float width = Mathf.Min(760f, Screen.width - 40f);
+        const float height = 82f;
+        Rect promptRect = new Rect(
+            (Screen.width - width) * 0.5f,
+            Screen.height - height - 34f,
+            width,
+            height);
+
+        GUI.color = new Color(0.02f, 0.04f, 0.07f, 0.94f);
+        GUI.Box(promptRect, GUIContent.none);
+        GUI.color = Color.white;
+
+        string prompt = isOpen ? "PRESS E TO CLOSE" : "PRESS E TO OPEN";
+        GUI.Label(
+            new Rect(promptRect.x + 18f, promptRect.y + 8f, promptRect.width - 36f, promptRect.height - 16f),
+            prompt,
+            fallbackPromptStyle);
+
+        GUI.color = Color.white;
     }
 
     private void OnDisable()
