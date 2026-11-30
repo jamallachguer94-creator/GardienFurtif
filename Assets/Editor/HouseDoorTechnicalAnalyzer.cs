@@ -22,8 +22,11 @@ public static class HouseDoorTechnicalAnalyzer
         }
 
         Transform root = selected.transform;
+        // When a mesh child such as DoorEntry_R_LOD_0 is selected, climb to
+        // its owning LOD group so the report includes all LOD renderers.
         while (root.parent != null &&
-               !root.name.StartsWith("Door", StringComparison.OrdinalIgnoreCase))
+               root.GetComponent<LODGroup>() == null &&
+               root.parent.name != "Doors")
         {
             root = root.parent;
         }
