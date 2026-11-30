@@ -14,9 +14,8 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
     [Header("Sprint impact")]
     [SerializeField, Min(0.5f)] private float minimumSprintSpeed = 3.6f;
     [SerializeField, Min(0.1f)] private float tableImpactCooldown = 1.15f;
-    [SerializeField] private bool moveTableOnImpact = true;
-    [SerializeField, Min(1f)] private float tableMass = 18f;
-    [SerializeField, Min(0.1f)] private float tableImpulseStrength = 5.5f;
+    [SerializeField, Min(1f)] private float tableMass = 12f;
+    [SerializeField, Min(0.1f)] private float tableImpulseStrength = 9f;
 
     [Header("Objects on the tabletop")]
     [SerializeField, Min(0.2f)] private float objectSearchHeight = 1.1f;
@@ -83,8 +82,8 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
         playerPushDirection.Normalize();
 
         int knockedObjects = KnockLooseObjects(tableRoot, tableFootprint, tabletopY);
-        bool tableMoved = moveTableOnImpact &&
-                          ApplyTableImpulse(tableRoot, tableFootprint, hit.point, playerPushDirection);
+        bool tableMoved = ApplyTableImpulse(
+            tableRoot, tableFootprint, hit.point, playerPushDirection);
 
         // Play feedback for the collision itself, even if the tabletop happened
         // to be empty. This makes the feature easy to diagnose and still fun.
@@ -111,49 +110,91 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
 
     private Transform FindTableRoot(Transform hitTransform, Vector3 hitPoint)
     {
+        Transform namedCandidate = null;
         Transform current = hitTransform;
 
-        // First prefer a clearly named table/desk in the hierarchy.
+        // Prefer the closest explicitly named table/desk, but keep climbing
+        // through plausible parent nodes so the whole assembly (top + legs)
+        // can move together rather than only one mesh piece.
         while (current != null && current != transform)
         {
             string objectName = current.name.ToLowerInvariant();
 
             for (int i = 0; i < TableNameHints.Length; i++)
             {
-                if (objectName.Contains(TableNameHints[i]))
-                    return current;
+                if (!objectName.Contains(TableNameHints[i]))
+                    continue;
+
+                if (namedCandidate == null)
+                    namedCandidate = current;
+                break;
             }
 
             current = current.parent;
         }
 
-        // Fallback for imported furniture whose nodes have generic names:
-        // look for the nearest compact, low, horizontal furniture assembly
-        // around the point where the player hit the collider.
+        if (namedCandidate != null)
+        {
+            Transform assemblyRoot = namedCandidate;
+            current = namedCandidate.parent;
+
+            while (current != null &&
+                   current != transform &&
+                   !current.name.StartsWith("Stage_", System.StringComparison.OrdinalIgnoreCase))
+            {
+                if (TryGetCombinedBounds(current, out Bounds parentBounds) &&
+                    IsPlausibleTableBounds(parentBounds) &&
+                    (parentBounds.Contains(hitPoint) ||
+                     Mathf.Abs(parentBounds.center.y - hitPoint.y) <= 1.0f))
+                {
+                    assemblyRoot = current;
+                    current = current.parent;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            return assemblyRoot;
+        }
+
+        // Fallback for imported furniture whose nodes have generic names.
+        // Choose the largest plausible furniture assembly around the hit point,
+        // stopping before room-level groups such as Stage_0_leftRoom.
+        Transform bestCandidate = null;
+        float bestFootprintArea = 0f;
         current = hitTransform;
+
         while (current != null && current != transform)
         {
-            if (TryGetCombinedBounds(current, out Bounds candidateBounds))
+            if (!current.name.StartsWith("Stage_", System.StringComparison.OrdinalIgnoreCase) &&
+                TryGetCombinedBounds(current, out Bounds candidateBounds) &&
+                IsPlausibleTableBounds(candidateBounds) &&
+                (candidateBounds.Contains(hitPoint) ||
+                 Mathf.Abs(candidateBounds.center.y - hitPoint.y) <= 0.9f))
             {
-                bool compactFootprint =
-                    candidateBounds.size.x >= 0.55f &&
-                    candidateBounds.size.z >= 0.45f &&
-                    candidateBounds.size.x <= 4.5f &&
-                    candidateBounds.size.z <= 4.0f &&
-                    candidateBounds.size.y <= 1.8f;
-
-                bool hitNearFurniture =
-                    candidateBounds.Contains(hitPoint) ||
-                    Mathf.Abs(candidateBounds.center.y - hitPoint.y) <= 0.9f;
-
-                if (compactFootprint && hitNearFurniture)
-                    return current;
+                float area = candidateBounds.size.x * candidateBounds.size.z;
+                if (area > bestFootprintArea)
+                {
+                    bestFootprintArea = area;
+                    bestCandidate = current;
+                }
             }
 
             current = current.parent;
         }
 
-        return null;
+        return bestCandidate;
+    }
+
+    private static bool IsPlausibleTableBounds(Bounds bounds)
+    {
+        return bounds.size.x >= 0.55f &&
+               bounds.size.z >= 0.45f &&
+               bounds.size.x <= 4.5f &&
+               bounds.size.z <= 4.0f &&
+               bounds.size.y <= 1.8f;
     }
 
     private bool TryGetCombinedBounds(Transform root, out Bounds bounds)
@@ -213,8 +254,10 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
 
         Renderer[] renderers = tableRoot.GetComponentsInChildren<Renderer>(true);
         bool foundRenderer = false;
-        bool foundNamedSurface = false;
-        Bounds namedSurfaceBounds = default;
+        Bounds combinedBounds = default;
+        bool foundTopSurface = false;
+        Bounds topSurfaceBounds = default;
+        float largestSurfaceArea = 0f;
 
         for (int i = 0; i < renderers.Length; i++)
         {
@@ -224,42 +267,62 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
 
             if (!foundRenderer)
             {
-                footprint = item.bounds;
+                combinedBounds = item.bounds;
                 foundRenderer = true;
             }
             else
             {
-                footprint.Encapsulate(item.bounds);
+                combinedBounds.Encapsulate(item.bounds);
             }
 
-            string childName = item.transform.name.ToLowerInvariant();
-            if (childName.Contains("top") ||
-                childName.Contains("surface") ||
-                childName.Contains("desktop"))
+            Bounds itemBounds = item.bounds;
+            float surfaceArea = itemBounds.size.x * itemBounds.size.z;
+            bool looksLikeHorizontalTabletop =
+                itemBounds.size.x >= 0.45f &&
+                itemBounds.size.z >= 0.35f &&
+                itemBounds.size.x <= 4.5f &&
+                itemBounds.size.z <= 4.0f &&
+                itemBounds.size.y <= 0.45f;
+
+            if (looksLikeHorizontalTabletop && surfaceArea > largestSurfaceArea)
             {
-                if (!foundNamedSurface)
-                {
-                    namedSurfaceBounds = item.bounds;
-                    foundNamedSurface = true;
-                }
-                else
-                {
-                    namedSurfaceBounds.Encapsulate(item.bounds);
-                }
+                largestSurfaceArea = surfaceArea;
+                topSurfaceBounds = itemBounds;
+                foundTopSurface = true;
             }
         }
 
         if (!foundRenderer &&
-            TryGetCombinedBounds(tableRoot, out Bounds combinedBounds))
+            TryGetCombinedBounds(tableRoot, out Bounds colliderBounds))
         {
-            footprint = combinedBounds;
+            combinedBounds = colliderBounds;
             foundRenderer = true;
         }
 
         if (!foundRenderer)
             return false;
 
-        tabletopY = foundNamedSurface ? namedSurfaceBounds.max.y : footprint.max.y;
+        // Use the broad, thin, horizontal mesh as the table surface when present.
+        // The old whole-assembly max Y often included lamps or objects on the desk,
+        // placing the detected tabletop above the objects we wanted to release.
+        if (foundTopSurface)
+        {
+            tabletopY = topSurfaceBounds.max.y;
+            footprint = new Bounds(
+                new Vector3(
+                    topSurfaceBounds.center.x,
+                    combinedBounds.center.y,
+                    topSurfaceBounds.center.z),
+                new Vector3(
+                    topSurfaceBounds.size.x,
+                    combinedBounds.size.y,
+                    topSurfaceBounds.size.z));
+        }
+        else
+        {
+            footprint = combinedBounds;
+            tabletopY = combinedBounds.max.y;
+        }
 
         return footprint.size.x >= 0.35f &&
                footprint.size.z >= 0.35f &&
@@ -468,14 +531,14 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
 
         body.isKinematic = false;
         body.useGravity = true;
-        body.mass = tableMass;
+        body.mass = Mathf.Max(12f, tableMass);
         body.interpolation = RigidbodyInterpolation.Interpolate;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         body.maxAngularVelocity = 8f;
         body.WakeUp();
 
         Vector3 force = playerPushDirection *
-                        tableImpulseStrength *
+                        Mathf.Max(9f, tableImpulseStrength) *
                         Mathf.Clamp(movement.CurrentSpeed / 5.4f, 0.65f, 1.3f);
 
         body.AddForceAtPosition(force, impactPoint, ForceMode.Impulse);
