@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 3484932093435288377}
   - component: {fileID: 618051626219210364}
   - component: {fileID: 2744726034660472417}
+  - component: {fileID: 7234567890123456789}
   m_Layer: 0
   m_Name: Ch32_Player
   m_TagString: Player
@@ -121,6 +122,25 @@ MonoBehaviour:
   playerMovement: {fileID: 618051626219210364}
   speedParameterDampTime: 0.07
   disableRootMotion: 1
+--- !u!114 &7234567890123456789
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7607220141681197076}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0bb57d1f2d88a74a9c0b9771891fe27, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NoiseEmitter
+  walkingRadius: 5
+  sprintingRadius: 9
+  crouchingRadius: 1.5
+  walkingInterval: 0.52
+  sprintingInterval: 0.32
+  crouchingInterval: 0.72
+  minimumMovementSpeed: 0.15
 --- !u!1001 &1280353118851338497
 PrefabInstance:
   m_ObjectHideFlags: 0
