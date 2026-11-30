@@ -40,7 +40,7 @@ public sealed class HouseDoorInteraction : MonoBehaviour
     {
         doorTransform = target;
         doorBody = body;
-        signedOpeningAngle = Mathf.Abs(openingAngle);
+        signedOpeningAngle = Mathf.Clamp(openingAngle, -140f, 140f);
         rotationSpeed = Mathf.Max(10f, speed);
         localDoorNormal = localNormal.sqrMagnitude > 0.001f
             ? localNormal.normalized
