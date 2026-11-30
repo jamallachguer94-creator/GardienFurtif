@@ -1631,8 +1631,6 @@ public static class OfficeHeistLevelBuilder
 
         const float edgeInset = 0.08f;
         float panelHeight = height - 0.08f;
-        float triggerDepth = Mathf.Max(1.8f, wallThickness + 1.4f);
-
         if (openingAlongX)
         {
             hinge.localPosition = new Vector3(-width * 0.5f + edgeInset, 0f, 0f);
@@ -1647,6 +1645,8 @@ public static class OfficeHeistLevelBuilder
             leaf.transform.localScale = new Vector3(0.08f, panelHeight, width - edgeInset * 2f);
             interactable.Configure(hinge, width, panelHeight, 90f, name.Replace("_", " "), false);
         }
+
+        EditorUtility.SetDirty(interactable);
 
         Renderer renderer = leaf.GetComponent<Renderer>();
         if (renderer != null) renderer.sharedMaterial = matDoorWalnut;
