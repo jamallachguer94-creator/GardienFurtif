@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -13,6 +14,7 @@ public sealed class HouseDoorInteraction : MonoBehaviour
     [SerializeField] private float signedOpeningAngle = 90f;
     [SerializeField, Min(10f)] private float rotationSpeed = 180f;
 
+    private readonly HashSet<Collider> playersInRange = new HashSet<Collider>();
     private Quaternion closedRotation;
     private Quaternion openRotation;
     private bool isOpen;
@@ -45,6 +47,14 @@ public sealed class HouseDoorInteraction : MonoBehaviour
         isOpen = false;
     }
 
+    private void Update()
+    {
+        // Read input in Update rather than OnTriggerStay so a short key press
+        // cannot be missed between physics ticks.
+        if (playersInRange.Count > 0 && Input.GetKeyDown(KeyCode.E))
+            isOpen = !isOpen;
+    }
+
     private void FixedUpdate()
     {
         if (doorTransform == null)
@@ -69,15 +79,21 @@ public sealed class HouseDoorInteraction : MonoBehaviour
         }
     }
 
-    private void OnTriggerStay(Collider other)
+    private void OnTriggerEnter(Collider other)
     {
-        if (!IsPlayer(other))
-            return;
+        if (IsPlayer(other))
+            playersInRange.Add(other);
+    }
 
-        // The project uses Active Input Handling = Both, so the legacy E key
-        // used by the original DoorMech remains available.
-        if (Input.GetKeyDown(KeyCode.E))
-            isOpen = !isOpen;
+    private void OnTriggerExit(Collider other)
+    {
+        if (other != null)
+            playersInRange.Remove(other);
+    }
+
+    private void OnDisable()
+    {
+        playersInRange.Clear();
     }
 
     private static bool IsPlayer(Collider other)
