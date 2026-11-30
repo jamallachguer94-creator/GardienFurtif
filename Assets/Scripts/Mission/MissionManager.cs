@@ -81,7 +81,8 @@ public class MissionManager : MonoBehaviour
         EnsureRuntimeMissionUIIfNeeded();
 
         if (hud != null)
-            hud.SuppressLegacyOnGUI = (objectiveTracker != null);
+            hud.SuppressLegacyOnGUI =
+                objectiveTracker != null && objectiveTracker.HasInteractionPromptUI;
 
         if (exitObjectiveMarker != null)
             exitObjectiveMarker.SetExitMarkerActive(false, false);
