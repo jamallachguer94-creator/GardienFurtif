@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// A fixed interaction zone for one original imported building door.
-/// The door opens toward the side from which the player approaches.
+/// The door is push-to-open: it swings away from the side from which the player approaches.
 /// Only the nearest door in range responds to E.
 /// </summary>
 [DisallowMultipleComponent]
@@ -91,8 +91,9 @@ public sealed class HouseDoorInteraction : MonoBehaviour
         float side = Vector3.Dot(playerPosition - transform.position, worldDoorNormal);
         float sideSign = side >= 0f ? 1f : -1f;
 
-        // Positive opening angle is authored to swing toward the positive normal side.
-        // Approaching from the opposite side mirrors the swing direction.
+        // The setup tool authors signedOpeningAngle so a player on the positive-normal
+        // side pushes the leaf toward the negative-normal side. Mirroring the sign
+        // for the opposite face makes the door swing away from the player on both sides.
         float angleForThisApproach = signedOpeningAngle * sideSign;
         openRotation = Quaternion.AngleAxis(
             angleForThisApproach,
