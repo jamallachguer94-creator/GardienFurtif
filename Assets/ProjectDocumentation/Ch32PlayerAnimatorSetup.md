@@ -46,7 +46,7 @@ Add `Ch32_Player.prefab` to the `Office_Heist` Hierarchy. Select the active Ch32
 
 `Tools > Gardien Furtif > Player > 05 - Configure Ch32 Player For WASD + Animations`
 
-This assigns the Humanoid Avatar and connected Animator Controller, links the movement and animation bridge, links Main Camera, and disables (but does not delete) the old object named `Player`.
+This assigns the Humanoid Avatar and connected Animator Controller, links the movement and animation bridge, links Main Camera and MissionManager to `Ch32_Player`, and disables (but does not delete) the old object named `Player`.
 
 ## Controls
 
