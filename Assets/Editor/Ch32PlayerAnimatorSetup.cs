@@ -441,8 +441,10 @@ public static class Ch32PlayerAnimatorSetup
                 !clipAnimations[i].lockRootRotation ||
                 clipAnimations[i].lockRootPositionXZ ||
                 !clipAnimations[i].keepOriginalOrientation ||
-                !clipAnimations[i].keepOriginalPositionY ||
-                !clipAnimations[i].keepOriginalPositionXZ)
+                clipAnimations[i].keepOriginalPositionY ||
+                !clipAnimations[i].keepOriginalPositionXZ ||
+                !clipAnimations[i].heightFromFeet ||
+                !Mathf.Approximately(clipAnimations[i].heightOffset, 0f))
             {
                 clipAnimations[i].loopTime = shouldLoop;
                 clipAnimations[i].loopPose = shouldLoop;
@@ -450,7 +452,14 @@ public static class Ch32PlayerAnimatorSetup
                 clipAnimations[i].lockRootHeightY = true;
                 clipAnimations[i].lockRootPositionXZ = false;
                 clipAnimations[i].keepOriginalOrientation = true;
-                clipAnimations[i].keepOriginalPositionY = true;
+
+                // Use the character's feet as the vertical root reference.
+                // Keeping the source FBX's original Y offset can make a correctly
+                // positioned Humanoid model appear sunk into the ground.
+                clipAnimations[i].keepOriginalPositionY = false;
+                clipAnimations[i].heightFromFeet = true;
+                clipAnimations[i].heightOffset = 0f;
+
                 clipAnimations[i].keepOriginalPositionXZ = true;
                 importerChanged = true;
             }
