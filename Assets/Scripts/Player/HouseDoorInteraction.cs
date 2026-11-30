@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// A fixed interaction zone for one original imported building door.
-/// The referenced door rotates around its authored pivot; this zone never moves.
+/// The door opens toward the side from which the player approaches.
 /// Only the nearest door in range responds to E.
 /// </summary>
 [DisallowMultipleComponent]
@@ -13,6 +13,7 @@ public sealed class HouseDoorInteraction : MonoBehaviour
     [SerializeField] private Transform doorTransform;
     [SerializeField] private Rigidbody doorBody;
     [SerializeField] private float signedOpeningAngle = 90f;
+    [SerializeField] private Vector3 localDoorNormal = Vector3.forward;
     [SerializeField, Min(10f)] private float rotationSpeed = 180f;
 
     private static readonly HashSet<HouseDoorInteraction> ActiveZones =
@@ -21,17 +22,29 @@ public sealed class HouseDoorInteraction : MonoBehaviour
     private readonly HashSet<Collider> playersInRange = new HashSet<Collider>();
     private Quaternion closedRotation;
     private Quaternion openRotation;
+    private Vector3 worldDoorNormal;
     private bool isOpen;
 
     public bool IsOpen => isOpen;
 
-    /// <summary>Called by the editor setup after the original pivot is verified.</summary>
-    public void Configure(Transform target, Rigidbody body, float openingAngle, float speed)
+    /// <summary>
+    /// Called by the editor setup after the original pivot and door plane are verified.
+    /// localNormal is the local axis perpendicular to the closed door leaf.
+    /// </summary>
+    public void Configure(
+        Transform target,
+        Rigidbody body,
+        float openingAngle,
+        float speed,
+        Vector3 localNormal)
     {
         doorTransform = target;
         doorBody = body;
-        signedOpeningAngle = openingAngle;
+        signedOpeningAngle = Mathf.Abs(openingAngle);
         rotationSpeed = Mathf.Max(10f, speed);
+        localDoorNormal = localNormal.sqrMagnitude > 0.001f
+            ? localNormal.normalized
+            : Vector3.forward;
     }
 
     private void OnEnable()
@@ -52,20 +65,40 @@ public sealed class HouseDoorInteraction : MonoBehaviour
             doorBody = doorTransform.GetComponent<Rigidbody>();
 
         closedRotation = doorTransform.rotation;
-        openRotation = Quaternion.AngleAxis(signedOpeningAngle, Vector3.up) * closedRotation;
+        worldDoorNormal = doorTransform.TransformDirection(localDoorNormal).normalized;
         isOpen = false;
     }
 
     private void Update()
     {
-        // Resolve a single nearest door so adjacent interaction zones cannot
-        // open several doors from one key press.
+        // Read input in Update so short key presses are not missed by physics.
+        // Resolve a single nearest door so overlapping zones cannot open together.
         if (playersInRange.Count == 0 || !Input.GetKeyDown(KeyCode.E))
             return;
 
         HouseDoorInteraction nearest = FindNearestAvailableDoor();
-        if (nearest == this)
-            isOpen = !isOpen;
+        if (nearest != this)
+            return;
+
+        if (isOpen)
+        {
+            isOpen = false;
+            return;
+        }
+
+        // Determine which face of the closed door the player approached.
+        Vector3 playerPosition = GetClosestPlayerPosition();
+        float side = Vector3.Dot(playerPosition - transform.position, worldDoorNormal);
+        float sideSign = side >= 0f ? 1f : -1f;
+
+        // Positive opening angle is authored to swing toward the positive normal side.
+        // Approaching from the opposite side mirrors the swing direction.
+        float angleForThisApproach = signedOpeningAngle * sideSign;
+        openRotation = Quaternion.AngleAxis(
+            angleForThisApproach,
+            Vector3.up) * closedRotation;
+
+        isOpen = true;
     }
 
     private HouseDoorInteraction FindNearestAvailableDoor()
@@ -83,8 +116,8 @@ public sealed class HouseDoorInteraction : MonoBehaviour
                 if (playerCollider == null)
                     continue;
 
-                Vector3 playerPosition = GetPlayerPosition(playerCollider);
-                float distance = (zone.transform.position - playerPosition).sqrMagnitude;
+                float distance = (zone.transform.position -
+                                  GetPlayerPosition(playerCollider)).sqrMagnitude;
                 if (distance < bestDistance)
                 {
                     bestDistance = distance;
@@ -94,6 +127,28 @@ public sealed class HouseDoorInteraction : MonoBehaviour
         }
 
         return nearest;
+    }
+
+    private Vector3 GetClosestPlayerPosition()
+    {
+        Vector3 closest = transform.position;
+        float bestDistance = float.PositiveInfinity;
+
+        foreach (Collider playerCollider in playersInRange)
+        {
+            if (playerCollider == null)
+                continue;
+
+            Vector3 position = GetPlayerPosition(playerCollider);
+            float distance = (position - transform.position).sqrMagnitude;
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                closest = position;
+            }
+        }
+
+        return closest;
     }
 
     private static Vector3 GetPlayerPosition(Collider playerCollider)
