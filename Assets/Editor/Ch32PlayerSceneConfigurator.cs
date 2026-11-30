@@ -64,7 +64,15 @@ public static class Ch32PlayerSceneConfigurator
             return;
         }
 
-        string[] expectedParameters = { "Speed", "IsCrouching", "IsCaptured", "Capture" };
+        string[] expectedParameters =
+        {
+            Ch32PlayerAnimationBridge.ParamSpeed,
+            Ch32PlayerAnimationBridge.ParamIsCrouching,
+            Ch32PlayerAnimationBridge.ParamIsCaptured,
+            Ch32PlayerAnimationBridge.ParamTriggerCapture,
+            Ch32PlayerAnimationBridge.ParamTriggerRelease,
+            Ch32PlayerAnimationBridge.ParamTriggerGesture
+        };
         string[] missingParameters = expectedParameters
             .Where(name => connectedController.parameters.All(p => p.name != name))
             .ToArray();
@@ -113,10 +121,14 @@ public static class Ch32PlayerSceneConfigurator
             return;
         }
 
+        if (bridge == null)
+            bridge = Undo.AddComponent<Ch32PlayerAnimationBridge>(playerRoot);
+
         Undo.RecordObject(playerRoot, "Configure Ch32 Player");
         Undo.RecordObject(movement, "Configure Ch32 Player Movement");
         Undo.RecordObject(characterController, "Configure Ch32 Character Controller");
         Undo.RecordObject(animator, "Configure Ch32 Animator");
+        Undo.RecordObject(bridge, "Configure Ch32 Animation Bridge");
         Undo.RecordObject(cameraController, "Link Camera To Ch32 Player");
 
         animator.avatar = modelAvatar;
@@ -124,17 +136,44 @@ public static class Ch32PlayerSceneConfigurator
         animator.applyRootMotion = false;
 
         SerializedObject movementObject = new SerializedObject(movement);
-        movementObject.FindProperty("controller").objectReferenceValue = characterController;
-        movementObject.FindProperty("cameraTransform").objectReferenceValue = mainCamera.transform;
+        SerializedProperty cameraTransformProperty = movementObject.FindProperty("cameraTransform");
+        SerializedProperty cameraControllerProperty = movementObject.FindProperty("cameraController");
+        SerializedProperty animationBridgeProperty = movementObject.FindProperty("animationBridge");
+
+        if (cameraTransformProperty == null || cameraControllerProperty == null || animationBridgeProperty == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Ch32 Player Setup",
+                "PlayerMovement serialized references do not match the current script. No scene objects were changed.",
+                "OK");
+            return;
+        }
+
+        cameraTransformProperty.objectReferenceValue = mainCamera.transform;
+        cameraControllerProperty.objectReferenceValue = cameraController;
+        animationBridgeProperty.objectReferenceValue = bridge;
         movementObject.ApplyModifiedProperties();
 
-        if (bridge == null)
-            bridge = Undo.AddComponent<Ch32PlayerAnimationBridge>(playerRoot);
-
         SerializedObject bridgeObject = new SerializedObject(bridge);
-        bridgeObject.FindProperty("movement").objectReferenceValue = movement;
-        bridgeObject.FindProperty("animator").objectReferenceValue = animator;
+        SerializedProperty bridgeMovementProperty = bridgeObject.FindProperty("playerMovement");
+        SerializedProperty bridgeAnimatorProperty = bridgeObject.FindProperty("targetAnimator");
+
+        if (bridgeMovementProperty == null || bridgeAnimatorProperty == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Ch32 Player Setup",
+                "Ch32PlayerAnimationBridge serialized references do not match the current script. No scene objects were changed.",
+                "OK");
+            return;
+        }
+
+        bridgeMovementProperty.objectReferenceValue = movement;
+        bridgeAnimatorProperty.objectReferenceValue = animator;
         bridgeObject.ApplyModifiedProperties();
+
+        movement.SetCameraTransform(mainCamera.transform);
+        bridge.ResolveReferences();
+        bridge.ValidateAnimatorParameters();
 
         SerializedObject cameraObject = new SerializedObject(cameraController);
         cameraObject.FindProperty("target").objectReferenceValue = playerRoot.transform;
