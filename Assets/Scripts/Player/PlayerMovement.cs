@@ -130,9 +130,6 @@ public class PlayerMovement : MonoBehaviour
     [Tooltip("Key used for crouching.")]
     [SerializeField] private KeyCode crouchKey = KeyCode.LeftControl;
 
-    [Tooltip("Optional shortcut key to test Hands Forward Gesture in-game (disabled by default; assign a key only when testing).")]
-    [SerializeField] private KeyCode gestureKey = KeyCode.None;
-
     [Header("Special Actions")]
     [Tooltip("If false, movement input is temporarily suppressed while playing Hands Forward Gesture.")]
     [SerializeField] private bool allowMovementDuringGesture = false;
@@ -457,7 +454,6 @@ public class PlayerMovement : MonoBehaviour
         bool sprintInput = false;
         bool crouchHeldInput = false;
         bool crouchPressedThisFrame = false;
-        bool gesturePressedThisFrame = false;
 
 #if ENABLE_LEGACY_INPUT_MANAGER
         // Explicit WASD + Arrow keys without Input Manager gravity lag for crisp responsiveness
@@ -478,10 +474,6 @@ public class PlayerMovement : MonoBehaviour
         sprintInput = Input.GetKey(sprintKey);
         crouchHeldInput = Input.GetKey(crouchKey);
         crouchPressedThisFrame = Input.GetKeyDown(crouchKey);
-        if (gestureKey != KeyCode.None)
-        {
-            gesturePressedThisFrame = Input.GetKeyDown(gestureKey);
-        }
 #elif ENABLE_INPUT_SYSTEM
         Keyboard kb = Keyboard.current;
         if (kb != null)
@@ -497,7 +489,6 @@ public class PlayerMovement : MonoBehaviour
             sprintInput = kb.leftShiftKey.isPressed;
             crouchHeldInput = kb.leftCtrlKey.isPressed;
             crouchPressedThisFrame = kb.leftCtrlKey.wasPressedThisFrame;
-            gesturePressedThisFrame = kb.gKey.wasPressedThisFrame;
         }
 #endif
 
@@ -521,10 +512,6 @@ public class PlayerMovement : MonoBehaviour
             _crouchRequested = !_crouchRequested;
         }
 
-        if (gesturePressedThisFrame)
-        {
-            TriggerHandsForwardGesture();
-        }
     }
 
     #endregion
