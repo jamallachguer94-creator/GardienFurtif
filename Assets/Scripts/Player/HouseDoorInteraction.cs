@@ -73,6 +73,10 @@ public sealed class HouseDoorInteraction : MonoBehaviour
 
     private void Update()
     {
+        // Poll the player's position as a fallback in case physics trigger callbacks
+        // are missed by an imported model collider with invalid/negative scaling.
+        RefreshPlayerProximity();
+
         // Read input in Update so short key presses are not missed by physics.
         // Resolve a single nearest door so overlapping zones cannot open together.
         if (playersInRange.Count == 0 || !Input.GetKeyDown(KeyCode.E))
@@ -229,6 +233,41 @@ public sealed class HouseDoorInteraction : MonoBehaviour
         else
         {
             RefreshPromptRegistration();
+        }
+    }
+
+    private void RefreshPlayerProximity()
+    {
+        ResolveMission();
+
+        GameObject playerObject = mission != null ? mission.player : null;
+        if (playerObject == null)
+            playerObject = GameObject.Find("Ch32_Player");
+
+        if (playerObject == null)
+            return;
+
+        CharacterController controller = playerObject.GetComponent<CharacterController>();
+        if (controller == null)
+            controller = playerObject.GetComponentInChildren<CharacterController>();
+
+        Collider zoneCollider = GetComponent<Collider>();
+        if (controller == null || zoneCollider == null || !zoneCollider.enabled)
+            return;
+
+        Vector3 playerPoint = controller.bounds.center;
+        Vector3 closestPoint = zoneCollider.ClosestPoint(playerPoint);
+        bool isInside = (closestPoint - playerPoint).sqrMagnitude <= 0.0001f;
+
+        if (isInside)
+        {
+            if (playersInRange.Add(controller))
+                RefreshPromptRegistration();
+        }
+        else if (playersInRange.Remove(controller) && playersInRange.Count == 0)
+        {
+            if (mission != null)
+                mission.UnregisterInteractable(this);
         }
     }
 
