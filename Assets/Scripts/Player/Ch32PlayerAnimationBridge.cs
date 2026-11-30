@@ -78,7 +78,7 @@ public sealed class Ch32PlayerAnimationBridge : MonoBehaviour
         {
             animator.SetFloat(
                 SpeedHash,
-                movement.PlanarSpeed,
+                movement.AnimationSpeed,
                 speedDampTime,
                 Time.deltaTime);
 
