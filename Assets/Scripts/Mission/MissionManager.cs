@@ -84,6 +84,10 @@ public class MissionManager : MonoBehaviour
             hud.SuppressLegacyOnGUI =
                 objectiveTracker != null && objectiveTracker.HasInteractionPromptUI;
 
+        // A door trigger can register before the Mission UI finishes initializing.
+        // Refresh once more now that all UI references have been resolved.
+        RefreshActiveInteractionPrompt();
+
         if (exitObjectiveMarker != null)
             exitObjectiveMarker.SetExitMarkerActive(false, false);
 
@@ -110,7 +114,11 @@ public class MissionManager : MonoBehaviour
     {
         if (player == null)
         {
-            player = GameObject.Find("Player");
+            // Prefer the current Ch32 player; keep the legacy name as fallback.
+            player = GameObject.Find("Ch32_Player");
+            if (player == null)
+                player = GameObject.Find("Player");
+
             if (player == null)
             {
                 try { player = GameObject.FindGameObjectWithTag("Player"); }
