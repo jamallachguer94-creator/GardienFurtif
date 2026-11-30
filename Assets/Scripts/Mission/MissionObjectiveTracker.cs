@@ -330,18 +330,62 @@ public class MissionObjectiveTracker : MonoBehaviour
         if (interactionPromptRoot == null) return;
 
         bool show = !string.IsNullOrWhiteSpace(message);
+        bool isDoorPrompt = show &&
+            (message.IndexOf("PRESS E TO OPEN", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+             message.IndexOf("PRESS E TO CLOSE", System.StringComparison.OrdinalIgnoreCase) >= 0);
+
         interactionPromptRoot.SetActive(show);
+        ApplyInteractionPromptLayout(isDoorPrompt);
+
         if (!show) return;
 
         if (interactionPromptText != null)
-            interactionPromptText.text = message;
+            interactionPromptText.text = isDoorPrompt ? message.ToUpperInvariant() : message;
 
         if (interactionPromptIcon != null)
         {
-            interactionPromptIcon.gameObject.SetActive(icon != null);
-            if (icon != null)
+            interactionPromptIcon.gameObject.SetActive(!isDoorPrompt && icon != null);
+            if (icon != null && !isDoorPrompt)
                 interactionPromptIcon.sprite = icon;
         }
+    }
+
+    private void ApplyInteractionPromptLayout(bool largeDoorPrompt)
+    {
+        RectTransform promptRect = interactionPromptRoot != null
+            ? interactionPromptRoot.GetComponent<RectTransform>()
+            : null;
+
+        if (promptRect != null)
+        {
+            promptRect.anchorMin = new Vector2(0.5f, 0f);
+            promptRect.anchorMax = new Vector2(0.5f, 0f);
+            promptRect.pivot = new Vector2(0.5f, 0f);
+            promptRect.anchoredPosition = new Vector2(0f, largeDoorPrompt ? 88f : 68f);
+            promptRect.sizeDelta = largeDoorPrompt
+                ? new Vector2(760f, 78f)
+                : new Vector2(500f, 52f);
+        }
+
+        if (interactionPromptText != null)
+        {
+            interactionPromptText.fontSize = largeDoorPrompt ? 28 : 17;
+            interactionPromptText.fontStyle = FontStyle.Bold;
+            interactionPromptText.alignment = TextAnchor.MiddleCenter;
+            interactionPromptText.color = Color.white;
+
+            RectTransform textRect = interactionPromptText.rectTransform;
+            textRect.offsetMin = largeDoorPrompt ? new Vector2(20f, 6f) : new Vector2(54f, 4f);
+            textRect.offsetMax = largeDoorPrompt ? new Vector2(-20f, -6f) : new Vector2(-16f, -4f);
+        }
+
+        Image background = interactionPromptRoot != null
+            ? interactionPromptRoot.GetComponent<Image>()
+            : null;
+        if (background != null)
+            background.color = largeDoorPrompt
+                ? new Color(0.02f, 0.04f, 0.07f, 0.96f)
+                : new Color(0.04f, 0.07f, 0.12f, 0.92f);
     }
 
     public void ShowFeedback(string message, float duration = 2.6f)
