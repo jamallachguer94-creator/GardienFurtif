@@ -52,7 +52,7 @@ public sealed class HouseDoorInteraction : MonoBehaviour
             doorBody = doorTransform.GetComponent<Rigidbody>();
 
         closedRotation = doorTransform.rotation;
-        openRotation = closedRotation * Quaternion.AngleAxis(signedOpeningAngle, Vector3.up);
+        openRotation = Quaternion.AngleAxis(signedOpeningAngle, Vector3.up) * closedRotation;
         isOpen = false;
     }
 
