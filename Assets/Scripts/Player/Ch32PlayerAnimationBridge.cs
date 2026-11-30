@@ -64,6 +64,7 @@ public class Ch32PlayerAnimationBridge : MonoBehaviour
 
     private readonly HashSet<int> _availableParameterHashes = new HashSet<int>();
     private RuntimeAnimatorController _cachedController;
+    private int _cachedParameterCount = -1;
     private bool _parametersValidated;
     private bool _syncedThisFrame;
 
@@ -159,6 +160,7 @@ public class Ch32PlayerAnimationBridge : MonoBehaviour
 
         _cachedController = targetAnimator.runtimeAnimatorController;
         AnimatorControllerParameter[] parameters = targetAnimator.parameters;
+        _cachedParameterCount = parameters.Length;
         for (int i = 0; i < parameters.Length; i++)
         {
             _availableParameterHashes.Add(parameters[i].nameHash);
@@ -183,7 +185,12 @@ public class Ch32PlayerAnimationBridge : MonoBehaviour
             return false;
         }
 
-        if (!_parametersValidated || _cachedController != targetAnimator.runtimeAnimatorController)
+        // AnimatorController assets can be rebuilt in-place while retaining the same
+        // Unity object reference. Revalidate when their parameter count changes too.
+        int currentParameterCount = targetAnimator.parameters.Length;
+        if (!_parametersValidated ||
+            _cachedController != targetAnimator.runtimeAnimatorController ||
+            _cachedParameterCount != currentParameterCount)
         {
             ValidateAnimatorParameters();
         }
