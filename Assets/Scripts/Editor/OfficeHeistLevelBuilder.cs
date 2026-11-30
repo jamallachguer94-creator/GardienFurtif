@@ -1588,9 +1588,7 @@ public static class OfficeHeistLevelBuilder
 
         if (!isWideArch)
         {
-            // Open door leaf swung 82 degrees against wall so doorway is 100% clear for players & NavMesh
-            GameObject leaf = CreateBox(parent, name + "_OpenLeaf", baseCenter + new Vector3(-width * 0.5f + 0.12f, (height - 0.08f) * 0.5f, 0.42f), new Vector3(0.05f, height - 0.08f, 0.82f), matDoorWalnut, false);
-            leaf.transform.rotation = Quaternion.Euler(0f, -8f, 0f);
+            CreateInteractiveDoor(parent, name, baseCenter, width, height, true, thickness);
         }
     }
 
@@ -1603,9 +1601,57 @@ public static class OfficeHeistLevelBuilder
 
         if (!isWideArch)
         {
-            GameObject leaf = CreateBox(parent, name + "_OpenLeaf", baseCenter + new Vector3(0.42f, (height - 0.08f) * 0.5f, -width * 0.5f + 0.12f), new Vector3(0.82f, height - 0.08f, 0.05f), matDoorWalnut, false);
-            leaf.transform.rotation = Quaternion.Euler(0f, 8f, 0f);
+            CreateInteractiveDoor(parent, name, baseCenter, width, height, false, thickness);
         }
+    }
+
+    private static void CreateInteractiveDoor(
+        Transform parent,
+        string name,
+        Vector3 baseCenter,
+        float width,
+        float height,
+        bool openingAlongX,
+        float wallThickness)
+    {
+        GameObject doorRoot = new GameObject(name + "_Interactable");
+        doorRoot.transform.SetParent(parent, false);
+        doorRoot.transform.position = baseCenter;
+        doorRoot.transform.rotation = Quaternion.identity;
+
+        DoorInteractable interactable = doorRoot.AddComponent<DoorInteractable>();
+
+        GameObject hingeObject = new GameObject("Hinge");
+        Transform hinge = hingeObject.transform;
+        hinge.SetParent(doorRoot.transform, false);
+
+        GameObject leaf = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        leaf.name = "Door Leaf";
+        leaf.transform.SetParent(hinge, false);
+
+        const float edgeInset = 0.08f;
+        float panelHeight = height - 0.08f;
+        float triggerDepth = Mathf.Max(1.8f, wallThickness + 1.4f);
+
+        if (openingAlongX)
+        {
+            hinge.localPosition = new Vector3(-width * 0.5f + edgeInset, 0f, 0f);
+            leaf.transform.localPosition = new Vector3(width * 0.5f - edgeInset, panelHeight * 0.5f, 0f);
+            leaf.transform.localScale = new Vector3(width - edgeInset * 2f, panelHeight, 0.08f);
+            interactable.Configure(hinge, width, panelHeight, -90f, name.Replace("_", " "), true);
+        }
+        else
+        {
+            hinge.localPosition = new Vector3(0f, 0f, -width * 0.5f + edgeInset);
+            leaf.transform.localPosition = new Vector3(0f, panelHeight * 0.5f, width * 0.5f - edgeInset);
+            leaf.transform.localScale = new Vector3(0.08f, panelHeight, width - edgeInset * 2f);
+            interactable.Configure(hinge, width, panelHeight, 90f, name.Replace("_", " "), false);
+        }
+
+        Renderer renderer = leaf.GetComponent<Renderer>();
+        if (renderer != null) renderer.sharedMaterial = matDoorWalnut;
+        leaf.isStatic = false;
+        doorRoot.isStatic = false;
     }
 
     private static void BuildWindowUnitAlongX(Transform parent, string name, Vector3 baseCenter, float width, float sillH, float topH, float thickness)
