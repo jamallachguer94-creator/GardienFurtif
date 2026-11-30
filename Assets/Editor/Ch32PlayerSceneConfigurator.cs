@@ -187,6 +187,15 @@ public static class Ch32PlayerSceneConfigurator
         cameraObject.FindProperty("startInThirdPerson").boolValue = true;
         cameraObject.ApplyModifiedProperties();
 
+        MissionManager missionManager = Object.FindFirstObjectByType<MissionManager>();
+        if (missionManager != null)
+        {
+            Undo.RecordObject(missionManager, "Link Mission Manager To Ch32 Player");
+            missionManager.player = playerRoot;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(missionManager);
+            EditorUtility.SetDirty(missionManager);
+        }
+
         GameObject legacyPlayer = GameObject.Find(LegacyPlayerName);
         bool legacyWasDisabled = false;
         if (legacyPlayer != null && legacyPlayer != playerRoot && legacyPlayer.activeSelf)
@@ -222,6 +231,7 @@ public static class Ch32PlayerSceneConfigurator
             "• PlayerMovement references repaired\n" +
             "• Animation Bridge references repaired\n" +
             "• Main Camera linked to Ch32_Player\n" +
+            (missionManager != null ? "• Mission Manager linked to Ch32_Player\n" : string.Empty) +
             "• Root Motion disabled (CharacterController remains in charge)\n" +
             (legacyWasDisabled
                 ? "• Old Player disabled (not deleted)\n"
