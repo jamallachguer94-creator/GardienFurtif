@@ -232,12 +232,13 @@ public static class HouseAllBuildingDoorsSetup
         Vector3 freeOffsetWorld = freeEdgeWorld - hingeWorld;
         Vector3 doorNormalWorld = doorRoot.TransformDirection(localDoorNormal).normalized;
 
-        // Set the positive-side approach to swing toward that same side.
-        // The runtime mirrors this signed angle when the player approaches the opposite face.
+        // For a player approaching from the positive-normal side, the leaf must
+        // swing toward the negative-normal side (push away, never pull toward the player).
+        // The runtime mirrors this angle for an approach from the opposite face.
         float turnDirection = Vector3.Dot(
             Vector3.Cross(Vector3.up, freeOffsetWorld),
             doorNormalWorld);
-        float openingAngle = turnDirection >= 0f ? 90f : -90f;
+        float openingAngle = turnDirection >= 0f ? -90f : 90f;
 
         plan = new DoorPlan
         {
