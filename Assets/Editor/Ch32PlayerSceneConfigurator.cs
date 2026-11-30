@@ -124,6 +124,10 @@ public static class Ch32PlayerSceneConfigurator
         if (bridge == null)
             bridge = Undo.AddComponent<Ch32PlayerAnimationBridge>(playerRoot);
 
+        NoiseEmitter noiseEmitter = playerRoot.GetComponent<NoiseEmitter>();
+        if (noiseEmitter == null)
+            noiseEmitter = Undo.AddComponent<NoiseEmitter>(playerRoot);
+
         Undo.RecordObject(playerRoot, "Configure Ch32 Player");
         Undo.RecordObject(movement, "Configure Ch32 Player Movement");
         Undo.RecordObject(characterController, "Configure Ch32 Character Controller");
