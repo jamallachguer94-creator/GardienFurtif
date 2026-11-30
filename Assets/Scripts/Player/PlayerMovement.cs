@@ -40,6 +40,12 @@ public sealed class PlayerMovement : MonoBehaviour
     public bool IsGrounded => controller != null && controller.isGrounded;
     public float PlanarSpeed { get; private set; }
 
+    /// <summary>
+    /// Desired horizontal speed sent to the Animator. Unlike CharacterController.velocity,
+    /// this remains responsive when the controller is touching a wall or another obstacle.
+    /// </summary>
+    public float AnimationSpeed { get; private set; }
+
     /// <summary>Approximate eye height above the Player root, used by first-person camera.</summary>
     public float EyeHeight
     {
@@ -103,6 +109,10 @@ public sealed class PlayerMovement : MonoBehaviour
         Vector3 moveDirection = (forward * input.y + right * input.x).normalized;
         bool wantsSprint = Input.GetKey(sprintKey) && !IsCrouching && input.y > 0.1f;
         float speed = IsCrouching ? crouchSpeed : (wantsSprint ? sprintSpeed : walkSpeed);
+
+        // Drive animation from the requested horizontal movement. This is more reliable
+        // than CharacterController.velocity when the player brushes against colliders.
+        AnimationSpeed = moveDirection.sqrMagnitude > 0.0001f ? speed * input.magnitude : 0f;
 
         if (moveDirection.sqrMagnitude > 0.0001f)
         {
