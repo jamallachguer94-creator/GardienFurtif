@@ -143,17 +143,132 @@ public static class HouseAllBuildingDoorsSetup
 
     private static bool IsArchitecturalDoorGroup(Transform candidate)
     {
-        string name = candidate.name;
-        if (!name.StartsWith("Door", StringComparison.OrdinalIgnoreCase))
+        if (candidate == null)
             return false;
 
-        string lower = name.ToLowerInvariant();
-        if (lower.Contains("window") || lower.Contains("handle") || lower.Contains("hinge"))
+        string lower = candidate.name.ToLowerInvariant();
+        if (!lower.Contains("door") ||
+            lower.Contains("window") ||
+            lower.Contains("glass") ||
+            lower.Contains("handle") ||
+            lower.Contains("hinge") ||
+            lower.Contains("frame"))
             return false;
 
-        // Direct children of FOB_LOD/Doors are the LOD group roots. Individual
-        // LOD0/LOD1 renderers are descendants and are not enumerated here.
-        return candidate.GetComponent<LODGroup>() != null;
+        // Some imported upper-floor / roof doors are plain MeshRenderer groups
+        // rather than LODGroup roots. Include them; validate their pivot and size below.
+        return true;
+    }
+
+    [MenuItem("Tools/Gardien Furtif/House/07 - Add Missing Building Doors Only")]
+    public static void AddMissingBuildingDoorsOnly()
+    {
+        GameObject buildingRoot = GameObject.Find(BuildingRootName);
+        Transform doorsContainer = buildingRoot != null
+            ? buildingRoot.transform.Find(DoorsContainerName)
+            : null;
+
+        if (doorsContainer == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Missing House Doors",
+                "Could not find FOB_LOD/Doors in the active scene. Nothing was changed.",
+                "OK");
+            return;
+        }
+
+        var missingPlans = new List<DoorPlan>();
+        var skipped = new List<string>();
+
+        // Only add doors that do not already have a working generated interaction zone.
+        // Existing configured doors, angles, colliders and animations remain untouched.
+        for (int i = 0; i < doorsContainer.childCount; i++)
+        {
+            Transform candidate = doorsContainer.GetChild(i);
+            if (!IsArchitecturalDoorGroup(candidate))
+                continue;
+
+            string zoneName = ZonePrefix + SanitizeName(candidate.name);
+            GameObject existingZone = GameObject.Find(zoneName);
+            if (existingZone != null &&
+                existingZone.GetComponent<HouseDoorInteraction>() != null)
+                continue;
+
+            DoorPlan plan;
+            string reason;
+            if (TryBuildPlan(candidate, buildingRoot.transform.position, out plan, out reason))
+                missingPlans.Add(plan);
+            else
+                skipped.Add(candidate.name + ": " + reason);
+        }
+
+        int configured = 0;
+        var failures = new List<string>();
+
+        for (int i = 0; i < missingPlans.Count; i++)
+        {
+            try
+            {
+                ConfigureDoor(missingPlans[i]);
+                configured++;
+            }
+            catch (Exception exception)
+            {
+                failures.Add(missingPlans[i].Root.name + ": " + exception.Message);
+                Debug.LogError(
+                    "[House Doors] Missing-door setup failed on " +
+                    missingPlans[i].Root.name + ": " + exception);
+            }
+        }
+
+        if (configured > 0)
+        {
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            EditorUtility.SetDirty(buildingRoot);
+        }
+
+        var report = new StringBuilder();
+        report.AppendLine("Missing building doors added: " + configured);
+        report.AppendLine("Skipped safely: " + skipped.Count);
+        report.AppendLine("Setup failures: " + failures.Count);
+
+        if (configured > 0)
+        {
+            report.AppendLine();
+            report.AppendLine("Added:");
+            for (int i = 0; i < missingPlans.Count; i++)
+                report.AppendLine("- " + missingPlans[i].Root.name);
+        }
+
+        if (skipped.Count > 0)
+        {
+            report.AppendLine();
+            report.AppendLine("Skipped:");
+            for (int i = 0; i < skipped.Count; i++)
+                report.AppendLine("- " + skipped[i]);
+        }
+
+        if (failures.Count > 0)
+        {
+            report.AppendLine();
+            report.AppendLine("Failures:");
+            for (int i = 0; i < failures.Count; i++)
+                report.AppendLine("- " + failures[i]);
+        }
+
+        string reportText = report.ToString();
+        EditorGUIUtility.systemCopyBuffer = reportText;
+        Debug.Log("[Gardien Furtif] Missing house doors report:\n" + reportText);
+
+        EditorUtility.DisplayDialog(
+            "Missing House Doors",
+            "Newly configured: " + configured + "\n" +
+            "Skipped safely: " + skipped.Count + "\n" +
+            "Failures: " + failures.Count + "\n\n" +
+            (configured > 0
+                ? "Only missing door zones were added. Existing doors were not rebuilt. Save with Ctrl+S."
+                : "No additional door was changed. The report was copied to the clipboard and Console."),
+            "OK");
     }
 
     private static bool TryBuildPlan(
@@ -166,12 +281,6 @@ public static class HouseAllBuildingDoorsSetup
         reason = string.Empty;
 
         LODGroup lodGroup = doorRoot.GetComponent<LODGroup>();
-        if (lodGroup == null)
-        {
-            reason = "no LOD Group on the direct door root";
-            return false;
-        }
-
         Renderer mainRenderer = FindMainDoorRenderer(doorRoot, lodGroup);
         if (mainRenderer == null)
         {
@@ -257,7 +366,7 @@ public static class HouseAllBuildingDoorsSetup
 
     private static Renderer FindMainDoorRenderer(Transform root, LODGroup lodGroup)
     {
-        LOD[] levels = lodGroup.GetLODs();
+        LOD[] levels = lodGroup != null ? lodGroup.GetLODs() : Array.Empty<LOD>();
         Renderer[] candidates = levels.Length > 0
             ? levels[0].renderers
             : root.GetComponentsInChildren<Renderer>(true);
