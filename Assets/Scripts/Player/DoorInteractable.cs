@@ -59,6 +59,13 @@ public sealed class DoorInteractable : MonoBehaviour
         triggerBody.useGravity = false;
         triggerBody.interpolation = RigidbodyInterpolation.Interpolate;
         triggerBody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+
+        if (doorPivot != null)
+        {
+            closedLocalRotation = doorPivot.localRotation;
+            isOpen = startsOpen;
+            ApplyTargetRotationImmediately();
+        }
     }
 
     private void Awake()
