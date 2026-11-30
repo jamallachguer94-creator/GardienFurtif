@@ -20,6 +20,7 @@ public sealed class HouseDoorInteraction : MonoBehaviour
         new HashSet<HouseDoorInteraction>();
 
     private readonly HashSet<Collider> playersInRange = new HashSet<Collider>();
+    private MissionManager mission;
     private Quaternion closedRotation;
     private Quaternion openRotation;
     private Vector3 worldDoorNormal;
@@ -80,9 +81,20 @@ public sealed class HouseDoorInteraction : MonoBehaviour
         if (nearest != this)
             return;
 
+        ResolveMission();
+        if (mission != null)
+        {
+            if (mission.MissionCompleted || mission.MissionFailed)
+                return;
+
+            if (!mission.IsPrimaryActiveInteractable(this))
+                return;
+        }
+
         if (isOpen)
         {
             isOpen = false;
+            RefreshPromptRegistration();
             return;
         }
 
@@ -100,6 +112,7 @@ public sealed class HouseDoorInteraction : MonoBehaviour
             Vector3.up) * closedRotation;
 
         isOpen = true;
+        RefreshPromptRegistration();
     }
 
     private HouseDoorInteraction FindNearestAvailableDoor()
@@ -184,25 +197,73 @@ public sealed class HouseDoorInteraction : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (IsPlayer(other))
-            playersInRange.Add(other);
+        if (!IsPlayer(other))
+            return;
+
+        playersInRange.Add(other);
+        RefreshPromptRegistration();
     }
 
     private void OnTriggerExit(Collider other)
     {
-        if (other != null)
-            playersInRange.Remove(other);
+        if (other == null)
+            return;
+
+        playersInRange.Remove(other);
+        if (playersInRange.Count == 0)
+        {
+            ResolveMission();
+            if (mission != null)
+                mission.UnregisterInteractable(this);
+        }
+        else
+        {
+            RefreshPromptRegistration();
+        }
+    }
+
+    private void RefreshPromptRegistration()
+    {
+        if (playersInRange.Count == 0)
+            return;
+
+        ResolveMission();
+        if (mission == null)
+            return;
+
+        if (mission.MissionCompleted || mission.MissionFailed)
+        {
+            mission.UnregisterInteractable(this);
+            return;
+        }
+
+        string prompt = isOpen ? "PRESS E TO CLOSE" : "PRESS E TO OPEN";
+        mission.RegisterInteractable(this, transform, prompt, null, "Door");
+    }
+
+    private void ResolveMission()
+    {
+        if (mission == null)
+        {
+            mission = MissionManager.Instance != null
+                ? MissionManager.Instance
+                : FindFirstObjectByType<MissionManager>();
+        }
     }
 
     private void OnDisable()
     {
         ActiveZones.Remove(this);
+        if (mission != null)
+            mission.UnregisterInteractable(this);
         playersInRange.Clear();
     }
 
     private void OnDestroy()
     {
         ActiveZones.Remove(this);
+        if (mission != null)
+            mission.UnregisterInteractable(this);
     }
 
     private static bool IsPlayer(Collider other)
