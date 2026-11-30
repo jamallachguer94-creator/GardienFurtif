@@ -215,15 +215,46 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
         for (int i = 0; i < sceneRenderers.Length; i++)
         {
             Renderer item = sceneRenderers[i];
-            if (item == null ||
-                !item.enabled ||
-                item.transform == transform ||
-                item.transform.IsChildOf(transform) ||
-                item.transform == tableRoot ||
-                item.transform.IsChildOf(tableRoot))
+            if (item == null || !item.enabled)
                 continue;
 
-            Bounds objectBounds = item.bounds;
+            Transform objectRoot = FindLooseObjectRoot(item.transform, tableRoot);
+            if (objectRoot == null ||
+                objectRoot == transform ||
+                objectRoot.IsChildOf(transform) ||
+                objectRoot == tableRoot ||
+                objectRoot.IsChildOf(tableRoot))
+                continue;
+
+            int objectId = objectRoot.GetInstanceID();
+            if (!processedObjects.Add(objectId))
+                continue;
+
+            // Include every mesh piece belonging to one prop so multi-part objects
+            // fall together instead of leaving a detached mesh behind.
+            Renderer[] objectRenderers = objectRoot.GetComponentsInChildren<Renderer>(true);
+            bool hasVisibleRenderer = false;
+            Bounds objectBounds = default;
+
+            for (int r = 0; r < objectRenderers.Length; r++)
+            {
+                Renderer childRenderer = objectRenderers[r];
+                if (childRenderer == null || !childRenderer.enabled)
+                    continue;
+
+                if (!hasVisibleRenderer)
+                {
+                    objectBounds = childRenderer.bounds;
+                    hasVisibleRenderer = true;
+                }
+                else
+                {
+                    objectBounds.Encapsulate(childRenderer.bounds);
+                }
+            }
+
+            if (!hasVisibleRenderer)
+                continue;
 
             // Only affect small objects standing on top of the table footprint.
             if (objectBounds.min.y < tabletopY - 0.10f ||
@@ -242,39 +273,40 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
                 objectBounds.size.y > objectSearchHeight * 0.9f)
                 continue;
 
-            Transform objectTransform = item.transform;
-            int objectId = objectTransform.GetInstanceID();
-            if (!processedObjects.Add(objectId))
-                continue;
+            Collider[] objectColliders = objectRoot.GetComponentsInChildren<Collider>(true);
+            bool hasSolidCollider = false;
 
-            Collider objectCollider = objectTransform.GetComponent<Collider>();
-            if (objectCollider == null)
+            for (int c = 0; c < objectColliders.Length; c++)
             {
-                BoxCollider box = objectTransform.gameObject.AddComponent<BoxCollider>();
-                box.center = objectTransform.InverseTransformPoint(objectBounds.center);
+                Collider objectCollider = objectColliders[c];
+                if (objectCollider == null || !objectCollider.enabled || objectCollider.isTrigger)
+                    continue;
 
-                Vector3 scale = objectTransform.lossyScale;
+                MeshCollider meshCollider = objectCollider as MeshCollider;
+                if (meshCollider != null && !meshCollider.convex)
+                {
+                    // Dynamic Rigidbody objects require convex MeshColliders.
+                    meshCollider.convex = true;
+                }
+
+                hasSolidCollider = true;
+            }
+
+            if (!hasSolidCollider)
+            {
+                BoxCollider box = objectRoot.gameObject.AddComponent<BoxCollider>();
+                box.center = objectRoot.InverseTransformPoint(objectBounds.center);
+
+                Vector3 scale = objectRoot.lossyScale;
                 box.size = new Vector3(
                     objectBounds.size.x / Mathf.Max(0.001f, Mathf.Abs(scale.x)),
                     objectBounds.size.y / Mathf.Max(0.001f, Mathf.Abs(scale.y)),
                     objectBounds.size.z / Mathf.Max(0.001f, Mathf.Abs(scale.z)));
-
-                objectCollider = box;
             }
 
-            if (objectCollider == null || objectCollider.isTrigger)
-                continue;
-
-            MeshCollider meshCollider = objectCollider as MeshCollider;
-            if (meshCollider != null && !meshCollider.convex)
-            {
-                // Dynamic Rigidbody objects require convex MeshColliders.
-                meshCollider.convex = true;
-            }
-
-            Rigidbody body = objectTransform.GetComponent<Rigidbody>();
+            Rigidbody body = objectRoot.GetComponent<Rigidbody>();
             if (body == null)
-                body = objectTransform.gameObject.AddComponent<Rigidbody>();
+                body = objectRoot.gameObject.AddComponent<Rigidbody>();
 
             body.isKinematic = false;
             body.useGravity = true;
@@ -307,6 +339,24 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
         }
 
         return knocked;
+    }
+
+    private Transform FindLooseObjectRoot(Transform candidate, Transform tableRoot)
+    {
+        Transform current = candidate;
+
+        // The supplied building asset groups furniture under names such as
+        // Stage_0_leftRoom / Stage_1_rightRoom. Stop at that group so a whole
+        // room is never given one Rigidbody.
+        while (current.parent != null &&
+               current.parent != tableRoot &&
+               !current.parent.name.StartsWith("Stage_", System.StringComparison.OrdinalIgnoreCase) &&
+               current.parent != transform)
+        {
+            current = current.parent;
+        }
+
+        return current;
     }
 
     private void PlayClatter(Vector3 position)
