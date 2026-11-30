@@ -239,6 +239,67 @@ public static class HouseDoorInteractionSetup
                   ", skipped=" + skipped + ", failed=" + failed);
     }
 
+    [MenuItem("Tools/Gardien Furtif/House/03 - Restore Original House Doors")]
+    public static void RestoreOriginalHouseDoors()
+    {
+        GameObject buildingRoot = GameObject.Find(BuildingRootName);
+        if (buildingRoot == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Restore House Doors",
+                "Could not find FOB_LOD in the active scene. Nothing was changed.",
+                "OK");
+            return;
+        }
+
+        Transform doorsContainer = buildingRoot.transform.Find(DoorsContainerName);
+        if (doorsContainer == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Restore House Doors",
+                "Could not find FOB_LOD/Doors. Nothing was changed.",
+                "OK");
+            return;
+        }
+
+        int restored = 0;
+        for (int i = 0; i < doorsContainer.childCount; i++)
+        {
+            Transform source = doorsContainer.GetChild(i);
+            if (source == null || !IsBuildingDoorGroup(source))
+                continue;
+
+            if (!source.gameObject.activeSelf)
+            {
+                Undo.RecordObject(source.gameObject, "Restore Original House Door");
+                source.gameObject.SetActive(true);
+                EditorUtility.SetDirty(source.gameObject);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(source.gameObject);
+                restored++;
+            }
+        }
+
+        GameObject generatedRoot = GameObject.Find(GeneratedRootName);
+        bool removedGeneratedCopies = generatedRoot != null;
+        if (generatedRoot != null)
+            Undo.DestroyObjectImmediate(generatedRoot);
+
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        EditorUtility.SetDirty(buildingRoot);
+        Selection.activeGameObject = buildingRoot;
+
+        EditorUtility.DisplayDialog(
+            "Original House Doors Restored",
+            "Original door groups re-enabled: " + restored + "\n" +
+            "Generated interactive copies removed: " + (removedGeneratedCopies ? "Yes" : "No") +
+            "\n\nThe original imported-model doors and their positions are restored. " +
+            "Save the scene with Ctrl+S.",
+            "OK");
+
+        Debug.Log("[Gardien Furtif] Restored " + restored +
+                  " original house door groups and removed generated interactive copies.");
+    }
+
     private static bool IsBuildingDoorGroup(Transform candidate)
     {
         string lower = candidate.name.ToLowerInvariant();
