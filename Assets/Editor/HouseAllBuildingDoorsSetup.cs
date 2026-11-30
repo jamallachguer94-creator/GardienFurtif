@@ -366,13 +366,27 @@ public static class HouseAllBuildingDoorsSetup
 
     private static Renderer FindMainDoorRenderer(Transform root, LODGroup lodGroup)
     {
+        // Prefer LOD0 when it contains a usable leaf mesh.
         LOD[] levels = lodGroup != null ? lodGroup.GetLODs() : Array.Empty<LOD>();
-        Renderer[] candidates = levels.Length > 0
-            ? levels[0].renderers
-            : root.GetComponentsInChildren<Renderer>(true);
+        if (levels.Length > 0)
+        {
+            Renderer bestLod0 = FindBestDoorRenderer(root, levels[0].renderers);
+            if (bestLod0 != null)
+                return bestLod0;
+        }
+
+        // Roof / imported doors can have an empty LOD0, no LODGroup, or a
+        // SkinnedMeshRenderer instead of a MeshFilter. Fall back to all descendants.
+        return FindBestDoorRenderer(root, root.GetComponentsInChildren<Renderer>(true));
+    }
+
+    private static Renderer FindBestDoorRenderer(Transform root, Renderer[] candidates)
+    {
+        if (candidates == null || candidates.Length == 0)
+            return null;
 
         Renderer best = null;
-        float bestArea = 0f;
+        float bestScore = 0f;
 
         for (int i = 0; i < candidates.Length; i++)
         {
@@ -382,18 +396,26 @@ public static class HouseAllBuildingDoorsSetup
 
             string name = renderer.name.ToLowerInvariant();
             if (name.Contains("window") || name.Contains("glass") ||
-                name.Contains("handle") || name.Contains("frame"))
+                name.Contains("handle") || name.Contains("hinge") ||
+                name.Contains("frame"))
                 continue;
 
-            MeshFilter filter = renderer.GetComponent<MeshFilter>();
-            if (filter == null || filter.sharedMesh == null)
+            Bounds localBounds;
+            if (!TryGetLocalMeshBounds(root, renderer, out localBounds))
                 continue;
 
-            Vector3 size = filter.sharedMesh.bounds.size;
-            float area = size.y * Mathf.Max(size.x, size.z);
-            if (area > bestArea)
+            float height = localBounds.size.y;
+            float width = Mathf.Max(localBounds.size.x, localBounds.size.z);
+            if (height < 1.2f || height > 5.0f || width < 0.5f || width > 3.5f)
+                continue;
+
+            // Favor the large, tall door leaf rather than small fittings or trim.
+            float area = height * width;
+            float thickness = Mathf.Max(0.01f, Mathf.Min(localBounds.size.x, localBounds.size.z));
+            float verticalLeafScore = area / Mathf.Sqrt(thickness);
+            if (verticalLeafScore > bestScore)
             {
-                bestArea = area;
+                bestScore = verticalLeafScore;
                 best = renderer;
             }
         }
@@ -404,13 +426,34 @@ public static class HouseAllBuildingDoorsSetup
     private static bool TryGetLocalMeshBounds(Transform root, Renderer renderer, out Bounds result)
     {
         result = new Bounds();
-        MeshFilter filter = renderer.GetComponent<MeshFilter>();
-        if (filter == null || filter.sharedMesh == null)
+        if (root == null || renderer == null)
             return false;
 
-        Bounds meshBounds = filter.sharedMesh.bounds;
-        Vector3 min = meshBounds.min;
-        Vector3 max = meshBounds.max;
+        Bounds sourceBounds;
+        MeshFilter filter = renderer.GetComponent<MeshFilter>();
+        SkinnedMeshRenderer skinned = renderer as SkinnedMeshRenderer;
+
+        if (filter != null && filter.sharedMesh != null)
+        {
+            sourceBounds = filter.sharedMesh.bounds;
+        }
+        else if (skinned != null && skinned.sharedMesh != null)
+        {
+            sourceBounds = skinned.localBounds;
+            if (sourceBounds.size.sqrMagnitude < 0.0001f)
+                sourceBounds = skinned.sharedMesh.bounds;
+        }
+        else
+        {
+            // Renderer.localBounds supports imported renderer types that do not expose
+            // a MeshFilter directly. Fall back to world bounds only if local bounds are empty.
+            sourceBounds = renderer.localBounds;
+            if (sourceBounds.size.sqrMagnitude < 0.0001f)
+                return TryGetWorldBoundsInRootSpace(root, renderer, out result);
+        }
+
+        Vector3 min = sourceBounds.min;
+        Vector3 max = sourceBounds.max;
         bool hasPoint = false;
 
         for (int x = 0; x < 2; x++)
@@ -434,7 +477,39 @@ public static class HouseAllBuildingDoorsSetup
             }
         }
 
-        return hasPoint;
+        return hasPoint && result.size.sqrMagnitude > 0.0001f;
+    }
+
+    private static bool TryGetWorldBoundsInRootSpace(Transform root, Renderer renderer, out Bounds result)
+    {
+        result = new Bounds();
+        Bounds worldBounds = renderer.bounds;
+        Vector3 min = worldBounds.min;
+        Vector3 max = worldBounds.max;
+        bool hasPoint = false;
+
+        for (int x = 0; x < 2; x++)
+        for (int y = 0; y < 2; y++)
+        for (int z = 0; z < 2; z++)
+        {
+            Vector3 corner = new Vector3(
+                x == 0 ? min.x : max.x,
+                y == 0 ? min.y : max.y,
+                z == 0 ? min.z : max.z);
+            Vector3 rootLocal = root.InverseTransformPoint(corner);
+
+            if (!hasPoint)
+            {
+                result = new Bounds(rootLocal, Vector3.zero);
+                hasPoint = true;
+            }
+            else
+            {
+                result.Encapsulate(rootLocal);
+            }
+        }
+
+        return hasPoint && result.size.sqrMagnitude > 0.0001f;
     }
 
     private static void ConfigureDoor(DoorPlan plan)
@@ -505,10 +580,15 @@ public static class HouseAllBuildingDoorsSetup
         Collider mainCollider = plan.MainRenderer.GetComponent<Collider>();
         if (mainCollider == null)
         {
-            MeshFilter filter = plan.MainRenderer.GetComponent<MeshFilter>();
-            BoxCollider box = Undo.AddComponent<BoxCollider>(plan.MainRenderer.gameObject);
-            box.center = filter.sharedMesh.bounds.center;
-            box.size = filter.sharedMesh.bounds.size;
+            // Use the original door root's local bounds so this also works for
+            // SkinnedMeshRenderer / imported renderers without a MeshFilter.
+            BoxCollider box = doorRoot.GetComponent<BoxCollider>();
+            if (box == null)
+                box = Undo.AddComponent<BoxCollider>(doorRoot.gameObject);
+
+            Undo.RecordObject(box, "Create Main Building Door Collider");
+            box.center = plan.LocalBounds.center;
+            box.size = plan.LocalBounds.size;
             box.isTrigger = false;
             box.enabled = true;
             EditorUtility.SetDirty(box);
