@@ -158,8 +158,8 @@ public static class HouseDoorFirstTestSetup
         triggerBody.interpolation = RigidbodyInterpolation.Interpolate;
 
         HouseDoorInteraction interaction = Undo.AddComponent<HouseDoorInteraction>(interactionZone);
-        // The player approaches the +Z entrance from the inner (-Z) side.
-        // A +90-degree Y turn swings this +X-extending leaf toward -Z.
+        // First test angle: +90 degrees around Y swings this +X-extending leaf toward world -Z.
+        // Verify the swing direction in Play Mode before applying any setup to other doors.
         interaction.Configure(doorRoot, doorBody, 90f, 180f);
 
         EditorUtility.SetDirty(interaction);
