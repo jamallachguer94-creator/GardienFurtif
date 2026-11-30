@@ -204,6 +204,15 @@ public sealed class HouseDoorInteraction : MonoBehaviour
         RefreshPromptRegistration();
     }
 
+    private void OnTriggerStay(Collider other)
+    {
+        if (!IsPlayer(other))
+            return;
+
+        if (playersInRange.Add(other))
+            RefreshPromptRegistration();
+    }
+
     private void OnTriggerExit(Collider other)
     {
         if (other == null)
@@ -266,10 +275,14 @@ public sealed class HouseDoorInteraction : MonoBehaviour
             mission.UnregisterInteractable(this);
     }
 
-    private static bool IsPlayer(Collider other)
+    private bool IsPlayer(Collider other)
     {
         if (other == null)
             return false;
+
+        ResolveMission();
+        if (mission != null && mission.IsPlayer(other))
+            return true;
 
         if (other.CompareTag("Player"))
             return true;
