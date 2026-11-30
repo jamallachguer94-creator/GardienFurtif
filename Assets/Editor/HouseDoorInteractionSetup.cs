@@ -113,7 +113,7 @@ public static class HouseDoorInteractionSetup
             {
                 // Clone only the visual door assembly. This avoids restructuring
                 // children of the imported FOB_LOD model prefab.
-                visualCopy = Instantiate(source.gameObject);
+                visualCopy = UnityEngine.Object.Instantiate(source.gameObject);
                 visualCopy.name = source.name + "_InteractiveVisual";
                 Undo.RegisterCreatedObjectUndo(visualCopy, "Create Interactive Door Visual");
 
