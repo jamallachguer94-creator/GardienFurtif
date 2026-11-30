@@ -35,7 +35,7 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
 
     private static readonly string[] TableNameHints =
     {
-        "table", "desk", "coffee", "dining", "workstation", "bureau"
+        "table", "desk", "dining", "workstation", "bureau"
     };
 
     private void Awake()
@@ -452,8 +452,12 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
                 maximumObjectMass);
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.constraints = RigidbodyConstraints.None;
             body.maxAngularVelocity = 12f;
             body.WakeUp();
+
+            if (objectRoot.GetComponent<TabletopImpactAudio>() == null)
+                objectRoot.gameObject.AddComponent<TabletopImpactAudio>();
 
             Vector3 forceDirection =
                 (playerPushDirection + Vector3.up * upwardImpulse).normalized;
@@ -534,8 +538,12 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
         body.mass = Mathf.Max(12f, tableMass);
         body.interpolation = RigidbodyInterpolation.Interpolate;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        body.constraints = RigidbodyConstraints.None;
         body.maxAngularVelocity = 8f;
         body.WakeUp();
+
+        if (tableRoot.GetComponent<TabletopImpactAudio>() == null)
+            tableRoot.gameObject.AddComponent<TabletopImpactAudio>();
 
         Vector3 force = playerPushDirection *
                         Mathf.Max(9f, tableImpulseStrength) *
