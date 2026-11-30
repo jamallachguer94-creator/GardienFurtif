@@ -81,6 +81,7 @@ playerMovement.TriggerHandsForwardGesture();
 
 - `PlayerMovement` handles input, movement, rotation, gravity and crouching.
 - `Ch32PlayerAnimationBridge` passes player state and speed to the Animator.
+- `NoiseEmitter` stays attached to Ch32 so guard hearing and stealth footstep noise continue to work.
 - Root motion is disabled; CharacterController moves the player.
 - The Editor tools must be run inside Unity. Updating GitHub files does not execute Unity import, compilation, or Play Mode tests.
 - There are currently no sitting animation clips or sitting state.
