@@ -546,6 +546,12 @@ public static class Ch32PlayerAnimatorSetup
             bridge.ResolveReferences();
             bridge.ValidateAnimatorParameters();
 
+            // The old Player prefab emits footstep noise for guard hearing; keep that on Ch32 too.
+            if (root.GetComponent<NoiseEmitter>() == null)
+            {
+                root.AddComponent<NoiseEmitter>();
+            }
+
             EditorUtility.SetDirty(movement);
             EditorUtility.SetDirty(bridge);
             EditorUtility.SetDirty(root);
