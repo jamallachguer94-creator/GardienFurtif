@@ -1,0 +1,469 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// <summary>
+/// Configures every direct architectural door group under FOB_LOD/Doors.
+/// It keeps the original imported meshes and authored edge pivots in place.
+/// Ambiguous pivots are skipped safely rather than guessed.
+/// </summary>
+public static class HouseAllBuildingDoorsSetup
+{
+    private const string BuildingRootName = "FOB_LOD";
+    private const string DoorsContainerName = "Doors";
+    private const string ZonePrefix = "InteractionZone_";
+
+    private sealed class DoorPlan
+    {
+        public Transform Root;
+        public Renderer MainRenderer;
+        public Bounds LocalBounds;
+        public bool WidthAlongX;
+        public bool HingeAtMinEdge;
+        public float OpeningAngle;
+        public string ZoneName;
+    }
+
+    [MenuItem("Tools/Gardien Furtif/House/06 - Make All Building Doors Interactive")]
+    public static void MakeAllBuildingDoorsInteractive()
+    {
+        GameObject buildingRoot = GameObject.Find(BuildingRootName);
+        Transform doorsContainer = buildingRoot != null
+            ? buildingRoot.transform.Find(DoorsContainerName)
+            : null;
+
+        if (doorsContainer == null)
+        {
+            EditorUtility.DisplayDialog(
+                "House Doors",
+                "Could not find FOB_LOD/Doors in the active scene. Nothing was changed.",
+                "OK");
+            return;
+        }
+
+        var plans = new List<DoorPlan>();
+        var skipped = new List<string>();
+
+        // Build and validate every plan before modifying the scene.
+        for (int i = 0; i < doorsContainer.childCount; i++)
+        {
+            Transform candidate = doorsContainer.GetChild(i);
+            if (candidate == null || !IsArchitecturalDoorGroup(candidate))
+                continue;
+
+            DoorPlan plan;
+            string reason;
+            if (TryBuildPlan(candidate, buildingRoot.transform.position, out plan, out reason))
+                plans.Add(plan);
+            else
+                skipped.Add(candidate.name + ": " + reason);
+        }
+
+        if (plans.Count == 0)
+        {
+            EditorUtility.DisplayDialog(
+                "House Doors",
+                "No door passed the pivot and mesh validation. Nothing was changed.\n\n" +
+                string.Join("\n", skipped.ToArray()),
+                "OK");
+            return;
+        }
+
+        int configured = 0;
+        var failures = new List<string>();
+
+        for (int i = 0; i < plans.Count; i++)
+        {
+            DoorPlan plan = plans[i];
+            try
+            {
+                ConfigureDoor(plan);
+                configured++;
+            }
+            catch (Exception exception)
+            {
+                failures.Add(plan.Root.name + ": " + exception.Message);
+                Debug.LogError("[House Doors] Failed to configure " + plan.Root.name + ": " + exception);
+            }
+        }
+
+        if (configured > 0)
+        {
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            EditorUtility.SetDirty(buildingRoot);
+            Selection.activeGameObject = buildingRoot;
+        }
+
+        var report = new StringBuilder();
+        report.AppendLine("Interactive building doors configured: " + configured + " / " + plans.Count);
+        report.AppendLine("Skipped safely: " + skipped.Count);
+        report.AppendLine("Setup failures: " + failures.Count);
+        report.AppendLine();
+        report.AppendLine("Configured doors:");
+        for (int i = 0; i < plans.Count; i++)
+            report.AppendLine("- " + plans[i].Root.name + " (open " +
+                              plans[i].OpeningAngle.ToString("F0") + " degrees)");
+
+        if (skipped.Count > 0)
+        {
+            report.AppendLine();
+            report.AppendLine("Skipped:");
+            for (int i = 0; i < skipped.Count; i++)
+                report.AppendLine("- " + skipped[i]);
+        }
+
+        if (failures.Count > 0)
+        {
+            report.AppendLine();
+            report.AppendLine("Failures:");
+            for (int i = 0; i < failures.Count; i++)
+                report.AppendLine("- " + failures[i]);
+        }
+
+        string reportText = report.ToString();
+        EditorGUIUtility.systemCopyBuffer = reportText;
+        Debug.Log("[Gardien Furtif] House door batch setup report:\n" + reportText);
+
+        EditorUtility.DisplayDialog(
+            "House Door Setup",
+            "Configured: " + configured + " building doors.\n" +
+            "Skipped safely: " + skipped.Count + ".\n" +
+            "Failures: " + failures.Count + ".\n\n" +
+            (configured > 0
+                ? "Save the scene with Ctrl+S. Test each floor in Play Mode. Press E near a door."
+                : "No scene changes were completed.") +
+            "\n\nThe detailed report was copied to the clipboard and written to Console.",
+            "OK");
+    }
+
+    private static bool IsArchitecturalDoorGroup(Transform candidate)
+    {
+        string name = candidate.name;
+        if (!name.StartsWith("Door", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        string lower = name.ToLowerInvariant();
+        if (lower.Contains("window") || lower.Contains("handle") || lower.Contains("hinge"))
+            return false;
+
+        // Direct children of FOB_LOD/Doors are the LOD group roots. Individual
+        // LOD0/LOD1 renderers are descendants and are not enumerated here.
+        return candidate.GetComponent<LODGroup>() != null;
+    }
+
+    private static bool TryBuildPlan(
+        Transform doorRoot,
+        Vector3 buildingCenter,
+        out DoorPlan plan,
+        out string reason)
+    {
+        plan = null;
+        reason = string.Empty;
+
+        LODGroup lodGroup = doorRoot.GetComponent<LODGroup>();
+        if (lodGroup == null)
+        {
+            reason = "no LOD Group on the direct door root";
+            return false;
+        }
+
+        Renderer mainRenderer = FindMainDoorRenderer(doorRoot, lodGroup);
+        if (mainRenderer == null)
+        {
+            reason = "could not identify the main non-window LOD0 mesh";
+            return false;
+        }
+
+        Bounds bounds;
+        if (!TryGetLocalMeshBounds(doorRoot, mainRenderer, out bounds))
+        {
+            reason = "mesh bounds unavailable";
+            return false;
+        }
+
+        if (bounds.size.y < 1.5f || bounds.size.y > 4.5f)
+        {
+            reason = "mesh height outside expected building-door range (" + bounds.size.y.ToString("F2") + " m)";
+            return false;
+        }
+
+        bool widthAlongX = bounds.size.x >= bounds.size.z;
+        float width = widthAlongX ? bounds.size.x : bounds.size.z;
+        if (width < 0.65f || width > 3.0f)
+        {
+            reason = "door width outside expected range (" + width.ToString("F2") + " m)";
+            return false;
+        }
+
+        float minEdge = widthAlongX ? bounds.min.x : bounds.min.z;
+        float maxEdge = widthAlongX ? bounds.max.x : bounds.max.z;
+        float minDistance = Mathf.Abs(minEdge);
+        float maxDistance = Mathf.Abs(maxEdge);
+
+        if (minDistance > 0.14f && maxDistance > 0.14f)
+        {
+            reason = "authored pivot is not on either horizontal mesh edge (min=" +
+                     minEdge.ToString("F3") + ", max=" + maxEdge.ToString("F3") + ")";
+            return false;
+        }
+
+        bool hingeAtMinEdge = minDistance <= maxDistance;
+        Vector3 freeEdgeLocal = bounds.center;
+        if (widthAlongX)
+            freeEdgeLocal.x = hingeAtMinEdge ? bounds.max.x : bounds.min.x;
+        else
+            freeEdgeLocal.z = hingeAtMinEdge ? bounds.max.z : bounds.min.z;
+
+        Vector3 freeEdgeWorld = doorRoot.TransformPoint(freeEdgeLocal);
+        Vector3 freeOffsetWorld = freeEdgeWorld - doorRoot.position;
+
+        Vector3 candidatePlus = doorRoot.position +
+                                Quaternion.AngleAxis(90f, Vector3.up) * freeOffsetWorld;
+        Vector3 candidateMinus = doorRoot.position +
+                                 Quaternion.AngleAxis(-90f, Vector3.up) * freeOffsetWorld;
+
+        float plusDistance = HorizontalDistance(candidatePlus, buildingCenter);
+        float minusDistance = HorizontalDistance(candidateMinus, buildingCenter);
+        float openingAngle = plusDistance <= minusDistance ? 90f : -90f;
+
+        plan = new DoorPlan
+        {
+            Root = doorRoot,
+            MainRenderer = mainRenderer,
+            LocalBounds = bounds,
+            WidthAlongX = widthAlongX,
+            HingeAtMinEdge = hingeAtMinEdge,
+            OpeningAngle = openingAngle,
+            ZoneName = ZonePrefix + SanitizeName(doorRoot.name)
+        };
+
+        return true;
+    }
+
+    private static Renderer FindMainDoorRenderer(Transform root, LODGroup lodGroup)
+    {
+        LOD[] levels = lodGroup.GetLODs();
+        Renderer[] candidates = levels.Length > 0
+            ? levels[0].renderers
+            : root.GetComponentsInChildren<Renderer>(true);
+
+        Renderer best = null;
+        float bestArea = 0f;
+
+        for (int i = 0; i < candidates.Length; i++)
+        {
+            Renderer renderer = candidates[i];
+            if (renderer == null)
+                continue;
+
+            string name = renderer.name.ToLowerInvariant();
+            if (name.Contains("window") || name.Contains("glass") ||
+                name.Contains("handle") || name.Contains("frame"))
+                continue;
+
+            MeshFilter filter = renderer.GetComponent<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null)
+                continue;
+
+            Vector3 size = filter.sharedMesh.bounds.size;
+            float area = size.y * Mathf.Max(size.x, size.z);
+            if (area > bestArea)
+            {
+                bestArea = area;
+                best = renderer;
+            }
+        }
+
+        return best;
+    }
+
+    private static bool TryGetLocalMeshBounds(Transform root, Renderer renderer, out Bounds result)
+    {
+        result = new Bounds();
+        MeshFilter filter = renderer.GetComponent<MeshFilter>();
+        if (filter == null || filter.sharedMesh == null)
+            return false;
+
+        Bounds meshBounds = filter.sharedMesh.bounds;
+        Vector3 min = meshBounds.min;
+        Vector3 max = meshBounds.max;
+        bool hasPoint = false;
+
+        for (int x = 0; x < 2; x++)
+        for (int y = 0; y < 2; y++)
+        for (int z = 0; z < 2; z++)
+        {
+            Vector3 corner = new Vector3(
+                x == 0 ? min.x : max.x,
+                y == 0 ? min.y : max.y,
+                z == 0 ? min.z : max.z);
+
+            Vector3 rootLocal = root.InverseTransformPoint(renderer.transform.TransformPoint(corner));
+            if (!hasPoint)
+            {
+                result = new Bounds(rootLocal, Vector3.zero);
+                hasPoint = true;
+            }
+            else
+            {
+                result.Encapsulate(rootLocal);
+            }
+        }
+
+        return hasPoint;
+    }
+
+    private static void ConfigureDoor(DoorPlan plan)
+    {
+        Transform doorRoot = plan.Root;
+
+        // Remove/recreate only this tool's stationary zone; rerunning the menu
+        // updates settings without accumulating duplicate interaction triggers.
+        GameObject previousZone = GameObject.Find(plan.ZoneName);
+        if (previousZone != null)
+        {
+            if (previousZone.GetComponent<HouseDoorInteraction>() == null)
+                throw new InvalidOperationException(
+                    "An unrelated object already uses the generated zone name " + plan.ZoneName);
+            Undo.DestroyObjectImmediate(previousZone);
+        }
+
+        Undo.RecordObject(doorRoot.gameObject, "Configure Original Building Door");
+
+        // Disable every legacy DoorMech inside the imported group so there is
+        // only one system controlling its rotation.
+        MonoBehaviour[] behaviours = doorRoot.GetComponentsInChildren<MonoBehaviour>(true);
+        for (int i = 0; i < behaviours.Length; i++)
+        {
+            MonoBehaviour behaviour = behaviours[i];
+            if (behaviour == null ||
+                !behaviour.GetType().Name.Equals("DoorMech", StringComparison.Ordinal))
+                continue;
+
+            Undo.RecordObject(behaviour, "Disable Legacy DoorMech");
+            behaviour.enabled = false;
+            EditorUtility.SetDirty(behaviour);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(behaviour);
+        }
+
+        // Imported geometry moves at runtime, so remove Static flags from the
+        // whole door group, but leave the rest of FOB_LOD untouched.
+        Transform[] hierarchy = doorRoot.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < hierarchy.Length; i++)
+        {
+            GameObject item = hierarchy[i].gameObject;
+            if (!item.isStatic)
+                continue;
+
+            Undo.RecordObject(item, "Make Building Door Movable");
+            item.isStatic = false;
+            EditorUtility.SetDirty(item);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(item);
+        }
+
+        // Keep exactly one physical leaf collider, on the selected LOD0 door
+        // mesh. Windows and lower-detail LOD renderers do not block movement.
+        Collider[] colliders = doorRoot.GetComponentsInChildren<Collider>(true);
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            Collider collider = colliders[i];
+            if (collider == null)
+                continue;
+
+            bool isMainLeafCollider = collider.gameObject == plan.MainRenderer.gameObject;
+            Undo.RecordObject(collider, "Configure Building Door Collider");
+            collider.enabled = isMainLeafCollider;
+            collider.isTrigger = false;
+            EditorUtility.SetDirty(collider);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(collider);
+        }
+
+        Collider mainCollider = plan.MainRenderer.GetComponent<Collider>();
+        if (mainCollider == null)
+        {
+            MeshFilter filter = plan.MainRenderer.GetComponent<MeshFilter>();
+            BoxCollider box = Undo.AddComponent<BoxCollider>(plan.MainRenderer.gameObject);
+            box.center = filter.sharedMesh.bounds.center;
+            box.size = filter.sharedMesh.bounds.size;
+            box.isTrigger = false;
+            box.enabled = true;
+            EditorUtility.SetDirty(box);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(box);
+        }
+        else
+        {
+            Undo.RecordObject(mainCollider, "Enable Main Building Door Collider");
+            mainCollider.enabled = true;
+            mainCollider.isTrigger = false;
+        }
+
+        Rigidbody doorBody = doorRoot.GetComponent<Rigidbody>();
+        if (doorBody == null)
+            doorBody = Undo.AddComponent<Rigidbody>(doorRoot.gameObject);
+
+        Undo.RecordObject(doorBody, "Configure Building Door Rigidbody");
+        doorBody.isKinematic = true;
+        doorBody.useGravity = false;
+        doorBody.interpolation = RigidbodyInterpolation.Interpolate;
+        doorBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+        doorBody.detectCollisions = true;
+        EditorUtility.SetDirty(doorBody);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(doorBody);
+
+        // Separate interaction zone remains fixed while the door leaf rotates.
+        GameObject zone = new GameObject(plan.ZoneName);
+        Undo.RegisterCreatedObjectUndo(zone, "Create Building Door Interaction Zone");
+        zone.transform.SetPositionAndRotation(
+            doorRoot.TransformPoint(plan.LocalBounds.center),
+            doorRoot.rotation);
+        zone.transform.localScale = Vector3.one;
+
+        BoxCollider trigger = Undo.AddComponent<BoxCollider>(zone);
+        trigger.isTrigger = true;
+        trigger.center = Vector3.zero;
+
+        float sideDepth = Mathf.Max(
+            1.8f,
+            (plan.WidthAlongX ? plan.LocalBounds.size.z : plan.LocalBounds.size.x) + 1.6f);
+
+        trigger.size = plan.WidthAlongX
+            ? new Vector3(plan.LocalBounds.size.x + 1.0f, plan.LocalBounds.size.y + 0.25f, sideDepth)
+            : new Vector3(sideDepth, plan.LocalBounds.size.y + 0.25f, plan.LocalBounds.size.z + 1.0f);
+
+        Rigidbody triggerBody = Undo.AddComponent<Rigidbody>(zone);
+        triggerBody.isKinematic = true;
+        triggerBody.useGravity = false;
+        triggerBody.interpolation = RigidbodyInterpolation.Interpolate;
+
+        HouseDoorInteraction interaction = Undo.AddComponent<HouseDoorInteraction>(zone);
+        interaction.Configure(doorRoot, doorBody, plan.OpeningAngle, 180f);
+
+        EditorUtility.SetDirty(interaction);
+        EditorUtility.SetDirty(zone);
+        EditorUtility.SetDirty(doorRoot.gameObject);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(interaction);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(zone);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(doorRoot.gameObject);
+    }
+
+    private static float HorizontalDistance(Vector3 a, Vector3 b)
+    {
+        a.y = 0f;
+        b.y = 0f;
+        return (a - b).sqrMagnitude;
+    }
+
+    private static string SanitizeName(string value)
+    {
+        return value.Replace(" ", "_")
+            .Replace("(", string.Empty)
+            .Replace(")", string.Empty)
+            .Replace("/", "_")
+            .Replace("\\", "_");
+    }
+}
+#endif
