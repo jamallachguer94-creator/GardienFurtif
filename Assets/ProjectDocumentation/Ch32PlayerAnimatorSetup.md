@@ -1,93 +1,86 @@
-# Ch32 Player Animator Setup
+# Ch32 Player Movement and Animations
 
-This setup is intentionally non-destructive. It keeps the original
-`AC_Ch32_Player.controller` and creates a separate generated controller.
+This setup keeps the original Player prefab and original Animator Controller intact.
+The Ch32 player uses CharacterController for movement and one Animator Controller for the imported Mixamo clips.
 
-## Required imported assets
+## Required assets
 
-The tools expect these files under `Assets/Prefabs/Characters/animation/`:
+The Ch32 model is:
+
+`Assets/Prefabs/Characters/Player/Ch32_nonPBR.fbx`
+
+The 10 animation FBX files must be under `Assets/Prefabs/Characters/animation/`:
 
 - `Breathing Idle.fbx`
 - `Walking.fbx`
 - `Running.fbx`
+- `Crouching.fbx`
 - `Crouching Idle.fbx`
 - `Crouched Walking.fbx`
-- `Crouching.fbx`
 - `Crouch To Stand.fbx`
 - `Kneeling Down.fbx`
 - `Kneeling Idle.fbx`
+- `Hands Forward Gesture.fbx`
 
-Each animation FBX should be Humanoid and use Copy From Other Avatar with the
-`Ch32_nonPBR` avatar. The model FBX should create its own Humanoid Avatar.
+The Ch32 model must have a valid Humanoid Avatar. The generator configures the animation FBX files to use that Avatar.
 
-## Generate the connected controller
+## Build the Animator Controller
 
 In Unity, wait for script compilation, then run:
 
 `Tools > Gardien Furtif > Player > 01 - Build Connected Ch32 Animator`
 
-This creates:
+This rebuilds:
 
 `Assets/Prefabs/Characters/Animator/AC_Ch32_Player_Connected.controller`
 
-The generator configures:
-- `Speed` (Float): 1D blend trees for Idle / Walk / Run and Crouch Idle / Crouch Walk.
-- `IsCrouching` (Bool): switches between standing and crouched locomotion.
-- `Capture` (Trigger): starts Kneeling Down.
-- `IsCaptured` (Bool): holds Kneeling Idle until gameplay releases the player.
+The tool checks that all 10 animation clips and the Ch32 Humanoid Avatar are available before replacing the controller contents. It also updates the Ch32 prefab references when the prefab exists.
 
-Loop settings are applied from the generator: locomotion/idle loops are enabled;
-crouch entry, stand-up and kneeling-down clips are one-shot; kneeling idle loops.
+## Add and configure the Ch32 player
 
-## Assign to a Player hierarchy
+If the prefab does not exist, create it with:
 
-After a Player root with `PlayerMovement` and a child Ch32 visual model with
-an `Animator` exists, select either the root or the visual model in the Hierarchy,
-then run:
+`Tools > Gardien Furtif > Player > 03 - Create Ch32 Player Prefab`
 
-`Tools > Gardien Furtif > Player > 02 - Assign Connected Animator To Selected Player`
-
-The tool assigns the generated controller to the visual Animator, disables root
-motion, and adds `Ch32PlayerAnimationBridge` beside `PlayerMovement`.
-
-## Gameplay integration
-
-When a guard catches the player, call:
-
-`Ch32PlayerAnimationBridge.SetCaptured(true)`
-
-The bridge disables `PlayerMovement`, plays Kneeling Down, then holds Kneeling Idle.
-Only call `SetCaptured(false)` when gameplay explicitly releases the player.
-
-## Important limitations
-
-- The Editor generator has to be executed in Unity; committing the scripts alone
-  does not create the generated controller automatically.
-- This step does not place the new Player in the `Office_Heist` scene.
-- The guard AI must call `SetCaptured(true)` when its capture condition is met.
-- The crouch animation clip is played separately from the CharacterController's
-  physical crouch resizing; visual alignment must be checked in Play Mode.
-
-## Configure the active scene Player
-
-After the Ch32 Player prefab has been added to the `Office_Heist` Hierarchy,
-run:
+Add `Ch32_Player.prefab` to the `Office_Heist` Hierarchy. Select the active Ch32 player root and run:
 
 `Tools > Gardien Furtif > Player > 05 - Configure Ch32 Player For WASD + Animations`
 
-This non-destructive scene setup:
-- Assigns the generated connected Animator Controller and the Ch32 Humanoid Avatar.
-- Repairs the PlayerMovement and Ch32 animation bridge references.
-- Links PlayerMovement and PlayerCameraController to Main Camera.
-- Disables the old root object named `Player` if it is active; it is not deleted.
-- Disables root motion so CharacterController movement and Animator pose playback stay separate.
+This assigns the Humanoid Avatar and connected Animator Controller, links the movement and animation bridge, links Main Camera, and disables (but does not delete) the old object named `Player`.
 
-The Ch32 animation bridge reads `PlayerMovement.AnimationSpeed`, which reflects requested WASD movement speed. This avoids relying only on `CharacterController.velocity` when the character is pressed against a collider.
+## Controls
 
-After running the menu item, test in Play Mode:
-- WASD: Idle / Walk blend
-- W + Left Shift: Run
-- Left Ctrl: crouch
-- WASD + Left Ctrl: crouched walk
+- No movement input: `Breathing Idle`.
+- `WASD` or arrow keys: `Walking`.
+- Hold `Left Shift` while moving: `Running`.
+- Hold `Left Ctrl`: `Crouching`, then `Crouching Idle`.
+- Move while holding `Left Ctrl`: `Crouched Walking`.
+- Release `Left Ctrl`: `Crouch To Stand`, then normal locomotion.
+- Capture: `Kneeling Down`, then `Kneeling Idle`.
+- `Hands Forward Gesture` is an action exposed through `PlayerMovement.TriggerHandsForwardGesture()`; it has no default keyboard shortcut.
 
-This setup has to be run locally in the Unity Editor. A successful GitHub update alone does not confirm a successful Unity compile or Play Mode test.
+The standing Blend Tree uses normalized speed: Idle = 0, Walk = 0.5, Run = 1.
+The crouch Blend Tree uses Crouch Idle = 0 and Crouched Walk = 0.5.
+
+## Gameplay calls
+
+A gameplay script can capture and release the player with:
+
+```csharp
+playerMovement.SetCaptured(true);  // Captured: Kneeling Down -> Kneeling Idle
+playerMovement.SetCaptured(false); // Return to normal locomotion
+```
+
+Trigger the gesture with:
+
+```csharp
+playerMovement.TriggerHandsForwardGesture();
+```
+
+## Notes
+
+- `PlayerMovement` handles input, movement, rotation, gravity and crouching.
+- `Ch32PlayerAnimationBridge` passes player state and speed to the Animator.
+- Root motion is disabled; CharacterController moves the player.
+- The Editor tools must be run inside Unity. Updating GitHub files does not execute Unity import, compilation, or Play Mode tests.
+- There are currently no sitting animation clips or sitting state.
