@@ -5,152 +5,103 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// Prepares the original DoorEntry_R_LOD group for a controlled first test.
-/// Keeps the original LOD group and meshes in place. No mesh cloning or reparenting.
+/// Prepares only the first verified original door.
+/// Keeps the imported mesh hierarchy and authored pivot in place.
+/// A separate stationary trigger controls the rotating door rigidbody.
 /// </summary>
 public static class HouseDoorFirstTestSetup
 {
+    private const string BuildingRootName = "FOB_LOD";
+    private const string DoorsContainerName = "Doors";
+    private const string DoorGroupName = "DoorEntry_R_LOD";
+    private const string InteractionZoneName = "InteractionZone_DoorEntry_R_LOD";
+
     [MenuItem("Tools/Gardien Furtif/House/05 - Prepare First Original Door Test")]
     public static void PrepareFirstDoor()
     {
-        GameObject selected = Selection.activeGameObject;
-        if (selected == null)
-        {
-            EditorUtility.DisplayDialog("First Door Test", "Select DoorEntry_R_LOD or one of its children first.", "OK");
-            return;
-        }
+        GameObject buildingRoot = GameObject.Find(BuildingRootName);
+        Transform doorsContainer = buildingRoot != null
+            ? buildingRoot.transform.Find(DoorsContainerName)
+            : null;
+        Transform doorRoot = doorsContainer != null
+            ? doorsContainer.Find(DoorGroupName)
+            : null;
 
-        Transform doorRoot = selected.transform;
-        while (doorRoot.parent != null &&
-               (doorRoot.GetComponent<LODGroup>() == null || doorRoot.GetComponent("DoorMech") == null))
-        {
-            doorRoot = doorRoot.parent;
-        }
-
-        if (doorRoot.GetComponent<LODGroup>() == null || doorRoot.GetComponent("DoorMech") == null)
+        if (doorRoot == null)
         {
             EditorUtility.DisplayDialog(
                 "First Door Test",
-                "Could not find a parent with both LOD Group and DoorMech. Select DoorEntry_R_LOD.",
+                "Could not find FOB_LOD/Doors/DoorEntry_R_LOD in the active scene. Nothing was changed.",
                 "OK");
             return;
         }
 
-        if (!doorRoot.name.Equals("DoorEntry_R_LOD", StringComparison.Ordinal))
-        {
-            EditorUtility.DisplayDialog(
-                "First Door Test",
-                "This first test is deliberately limited to DoorEntry_R_LOD. No other door was changed.",
-                "OK");
-            return;
-        }
-
-        Renderer doorRenderer = FindMainDoorRenderer(doorRoot);
-        if (doorRenderer == null)
-        {
-            EditorUtility.DisplayDialog("First Door Test", "Could not find a non-window door renderer. Nothing was changed.", "OK");
-            return;
-        }
-
+        Renderer mainDoorRenderer = FindMainDoorRenderer(doorRoot);
         Bounds localBounds;
-        if (!TryGetLocalMeshBounds(doorRoot, doorRenderer, out localBounds))
+        if (mainDoorRenderer == null || !TryGetLocalMeshBounds(doorRoot, mainDoorRenderer, out localBounds))
         {
-            EditorUtility.DisplayDialog("First Door Test", "Could not read the selected door mesh bounds. Nothing was changed.", "OK");
+            EditorUtility.DisplayDialog("First Door Test", "Could not read the main door mesh. Nothing was changed.", "OK");
             return;
         }
 
-        // DoorEntry_R analysis confirmed that the local mesh begins at X ~= 0,
-        // while its width extends in +X. The root origin is therefore the
-        // lower-left hinge location authored in the imported asset.
-        bool hingeAtMinX = Mathf.Abs(localBounds.min.x) <= 0.06f;
+        // Verified from the supplied Unity report:
+        // main door mesh bounds begin at local X ~= 0 and extend toward +X.
+        // The imported group origin is already at the lower-left hinge edge.
         bool widthAlongX = localBounds.size.x >= localBounds.size.z * 2f;
-
-        if (!widthAlongX || !hingeAtMinX || localBounds.size.x < 0.7f || localBounds.size.y < 1.5f)
+        bool hingeAtMinX = Mathf.Abs(localBounds.min.x) <= 0.06f;
+        if (!widthAlongX || !hingeAtMinX ||
+            localBounds.size.x < 0.7f || localBounds.size.y < 1.5f)
         {
             EditorUtility.DisplayDialog(
                 "First Door Test",
-                "The imported pivot/bounds do not match the verified DoorEntry_R layout. " +
-                "Nothing was changed.\n\nBounds: " + localBounds,
+                "Door pivot validation failed. Nothing was changed.\n\nBounds: " + localBounds,
                 "OK");
             return;
         }
 
-        Component doorMech = doorRoot.GetComponent("DoorMech");
-        SerializedObject serializedDoorMech = new SerializedObject(doorMech);
-        SerializedProperty openRotation = serializedDoorMech.FindProperty("OpenRotation");
-        SerializedProperty closeRotation = serializedDoorMech.FindProperty("CloseRotation");
-        SerializedProperty rotationSpeed = serializedDoorMech.FindProperty("rotSpeed");
-        SerializedProperty doorBool = serializedDoorMech.FindProperty("doorBool");
-
-        if (openRotation == null || closeRotation == null || rotationSpeed == null || doorBool == null)
+        // Verify the old script is present before making any changes.
+        Component oldDoorMech = doorRoot.GetComponent("DoorMech");
+        if (oldDoorMech == null)
         {
             EditorUtility.DisplayDialog(
                 "First Door Test",
-                "DoorMech fields do not match the script you provided. Nothing was changed.",
+                "DoorMech was not found on DoorEntry_R_LOD. Nothing was changed.",
                 "OK");
             return;
+        }
+
+        HouseDoorInteraction runtimeScript = null;
+        GameObject oldZone = GameObject.Find(InteractionZoneName);
+        if (oldZone != null)
+        {
+            runtimeScript = oldZone.GetComponent<HouseDoorInteraction>();
+            if (runtimeScript == null)
+            {
+                EditorUtility.DisplayDialog(
+                    "First Door Test",
+                    "An object named " + InteractionZoneName +
+                    " already exists but does not contain HouseDoorInteraction. Rename or inspect it first. Nothing was changed.",
+                    "OK");
+                return;
+            }
+
+            Undo.DestroyObjectImmediate(oldZone);
         }
 
         Undo.RecordObject(doorRoot.gameObject, "Prepare Original Entrance Door");
-        Undo.RecordObject(doorMech, "Configure Original DoorMech");
-
-        // The entrance is on the +Z exterior side. +90 degrees around world Y
-        // swings the +X leaf toward -Z (inside the building).
-        Vector3 closedWorldRotation = doorRoot.eulerAngles;
-        Vector3 openWorldRotation = closedWorldRotation + new Vector3(0f, 90f, 0f);
-
-        openRotation.vector3Value = openWorldRotation;
-        closeRotation.vector3Value = closedWorldRotation;
-        rotationSpeed.floatValue = 2.5f;
-        doorBool.boolValue = false;
-        serializedDoorMech.ApplyModifiedProperties();
-
-        // DoorMech listens for OnTriggerStay on its own GameObject.
-        // A root trigger + kinematic Rigidbody makes that event reliable,
-        // while the existing child BoxCollider remains the physical door leaf.
-        BoxCollider interactionTrigger = doorRoot.GetComponent<BoxCollider>();
-        if (interactionTrigger == null)
-            interactionTrigger = Undo.AddComponent<BoxCollider>(doorRoot.gameObject);
-
-        Undo.RecordObject(interactionTrigger, "Configure Door Interaction Trigger");
-        interactionTrigger.isTrigger = true;
-        interactionTrigger.center = localBounds.center;
-        interactionTrigger.size = new Vector3(
-            localBounds.size.x + 0.9f,
-            localBounds.size.y + 0.25f,
-            Mathf.Max(1.8f, localBounds.size.z + 1.6f));
-        EditorUtility.SetDirty(interactionTrigger);
-
-        Rigidbody body = doorRoot.GetComponent<Rigidbody>();
-        if (body == null)
-            body = Undo.AddComponent<Rigidbody>(doorRoot.gameObject);
-
-        Undo.RecordObject(body, "Configure Door Trigger Rigidbody");
-        body.isKinematic = true;
-        body.useGravity = false;
-        body.interpolation = RigidbodyInterpolation.Interpolate;
-        body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-        EditorUtility.SetDirty(body);
-
-        // Preserve the existing solid collider on the leaf mesh.
-        Collider[] childColliders = doorRoot.GetComponentsInChildren<Collider>(true);
-        for (int i = 0; i < childColliders.Length; i++)
+        if (oldDoorMech is Behaviour oldBehaviour)
         {
-            Collider childCollider = childColliders[i];
-            if (childCollider == null || childCollider.gameObject == doorRoot.gameObject)
-                continue;
-
-            Undo.RecordObject(childCollider, "Keep Original Door Leaf Collider Solid");
-            childCollider.isTrigger = false;
-            EditorUtility.SetDirty(childCollider);
-            PrefabUtility.RecordPrefabInstancePropertyModifications(childCollider);
+            Undo.RecordObject(oldBehaviour, "Disable Legacy DoorMech");
+            oldBehaviour.enabled = false;
+            EditorUtility.SetDirty(oldBehaviour);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(oldBehaviour);
         }
 
-        // Moving imported geometry must not remain marked as static.
-        Transform[] allChildren = doorRoot.GetComponentsInChildren<Transform>(true);
-        for (int i = 0; i < allChildren.Length; i++)
+        // Moving geometry cannot remain marked static.
+        Transform[] doorChildren = doorRoot.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < doorChildren.Length; i++)
         {
-            GameObject item = allChildren[i].gameObject;
+            GameObject item = doorChildren[i].gameObject;
             if (item.isStatic)
             {
                 Undo.RecordObject(item, "Make Original Door Movable");
@@ -160,26 +111,76 @@ public static class HouseDoorFirstTestSetup
             }
         }
 
+        // Keep the imported solid collider on the door leaf.
+        Collider[] existingColliders = doorRoot.GetComponentsInChildren<Collider>(true);
+        for (int i = 0; i < existingColliders.Length; i++)
+        {
+            Collider collider = existingColliders[i];
+            if (collider == null)
+                continue;
+
+            Undo.RecordObject(collider, "Keep Original Door Collider Solid");
+            collider.isTrigger = false;
+            EditorUtility.SetDirty(collider);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(collider);
+        }
+
+        Rigidbody doorBody = doorRoot.GetComponent<Rigidbody>();
+        if (doorBody == null)
+            doorBody = Undo.AddComponent<Rigidbody>(doorRoot.gameObject);
+
+        Undo.RecordObject(doorBody, "Configure Original Door Rigidbody");
+        doorBody.isKinematic = true;
+        doorBody.useGravity = false;
+        doorBody.interpolation = RigidbodyInterpolation.Interpolate;
+        doorBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+        EditorUtility.SetDirty(doorBody);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(doorBody);
+
+        // This trigger is a separate scene object. It does not rotate with the door.
+        GameObject interactionZone = new GameObject(InteractionZoneName);
+        Undo.RegisterCreatedObjectUndo(interactionZone, "Create Stationary Door Interaction Zone");
+        Vector3 worldCenter = doorRoot.TransformPoint(localBounds.center);
+        interactionZone.transform.SetPositionAndRotation(worldCenter, doorRoot.rotation);
+        interactionZone.transform.localScale = Vector3.one;
+
+        BoxCollider trigger = Undo.AddComponent<BoxCollider>(interactionZone);
+        trigger.isTrigger = true;
+        trigger.center = Vector3.zero;
+        trigger.size = new Vector3(
+            localBounds.size.x + 0.9f,
+            localBounds.size.y + 0.25f,
+            Mathf.Max(1.8f, localBounds.size.z + 1.6f));
+
+        Rigidbody triggerBody = Undo.AddComponent<Rigidbody>(interactionZone);
+        triggerBody.isKinematic = true;
+        triggerBody.useGravity = false;
+        triggerBody.interpolation = RigidbodyInterpolation.Interpolate;
+
+        HouseDoorInteraction interaction = Undo.AddComponent<HouseDoorInteraction>(interactionZone);
+        // The player approaches the +Z entrance from the inner (-Z) side.
+        // A +90-degree Y turn swings this +X-extending leaf toward -Z.
+        interaction.Configure(doorRoot, doorBody, 90f, 180f);
+
+        EditorUtility.SetDirty(interaction);
+        EditorUtility.SetDirty(interactionZone);
         EditorUtility.SetDirty(doorRoot.gameObject);
-        EditorUtility.SetDirty(doorMech);
         PrefabUtility.RecordPrefabInstancePropertyModifications(doorRoot.gameObject);
-        PrefabUtility.RecordPrefabInstancePropertyModifications(doorMech);
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+
         Selection.activeGameObject = doorRoot.gameObject;
 
         EditorUtility.DisplayDialog(
             "First Original Door Prepared",
             "Prepared only DoorEntry_R_LOD.\n\n" +
-            "Open Rotation: " + openWorldRotation + "\n" +
-            "Close Rotation: " + closedWorldRotation + "\n" +
-            "Rotation Speed: 2.5\n" +
-            "Root trigger and kinematic Rigidbody configured.\n" +
-            "Original child collider kept solid.\n\n" +
-            "Save the scene (Ctrl+S), then test in Play Mode. Press E while standing close to the door.",
+            "Original pivot preserved. No mesh was copied or reparented.\n" +
+            "Old DoorMech disabled to prevent competing rotation.\n" +
+            "Original solid leaf collider preserved.\n" +
+            "A separate fixed E-key trigger was created.\n\n" +
+            "Save the scene with Ctrl+S, then test in Play Mode. Press E near the door.",
             "OK");
 
-        Debug.Log("[Gardien Furtif] Prepared original DoorEntry_R_LOD for first test. " +
-                  "No mesh was duplicated or reparented.");
+        Debug.Log("[Gardien Furtif] Prepared only the original DoorEntry_R_LOD with a stationary interaction zone.");
     }
 
     private static Renderer FindMainDoorRenderer(Transform root)
@@ -191,7 +192,8 @@ public static class HouseDoorFirstTestSetup
         for (int i = 0; i < renderers.Length; i++)
         {
             Renderer renderer = renderers[i];
-            if (renderer == null || renderer.name.IndexOf("Window", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (renderer == null ||
+                renderer.name.IndexOf("Window", StringComparison.OrdinalIgnoreCase) >= 0)
                 continue;
 
             MeshFilter filter = renderer.GetComponent<MeshFilter>();
@@ -231,9 +233,7 @@ public static class HouseDoorFirstTestSetup
                 y == 0 ? min.y : max.y,
                 z == 0 ? min.z : max.z);
 
-            Vector3 world = renderer.transform.TransformPoint(corner);
-            Vector3 rootLocal = root.InverseTransformPoint(world);
-
+            Vector3 rootLocal = root.InverseTransformPoint(renderer.transform.TransformPoint(corner));
             if (!hasPoint)
             {
                 result = new Bounds(rootLocal, Vector3.zero);
