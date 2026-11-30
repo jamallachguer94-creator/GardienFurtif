@@ -33,14 +33,14 @@ public sealed class NoiseEmitter : MonoBehaviour
 
     private void Update()
     {
-        if (movement == null || !movement.IsGrounded || movement.PlanarSpeed < minimumMovementSpeed)
+        if (movement == null || !movement.IsGrounded || movement.ActualPlanarSpeed < minimumMovementSpeed)
         {
             stepTimer = 0f;
             return;
         }
 
         bool crouching = movement.IsCrouching;
-        bool sprinting = !crouching && Input.GetKey(KeyCode.LeftShift) && movement.PlanarSpeed > 3.5f;
+        bool sprinting = !crouching && movement.IsSprinting;
 
         float interval = crouching ? crouchingInterval : (sprinting ? sprintingInterval : walkingInterval);
         float radius = crouching ? crouchingRadius : (sprinting ? sprintingRadius : walkingRadius);
