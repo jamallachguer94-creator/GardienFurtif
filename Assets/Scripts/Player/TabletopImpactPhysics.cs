@@ -14,6 +14,9 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
     [Header("Sprint impact")]
     [SerializeField, Min(0.5f)] private float minimumSprintSpeed = 3.6f;
     [SerializeField, Min(0.1f)] private float tableImpactCooldown = 1.15f;
+    [SerializeField] private bool moveTableOnImpact = true;
+    [SerializeField, Min(1f)] private float tableMass = 18f;
+    [SerializeField, Min(0.1f)] private float tableImpulseStrength = 5.5f;
 
     [Header("Objects on the tabletop")]
     [SerializeField, Min(0.2f)] private float objectSearchHeight = 1.1f;
@@ -61,7 +64,7 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
             movement.MoveDirection.sqrMagnitude < 0.1f)
             return;
 
-        Transform tableRoot = FindTableRoot(hit.collider.transform);
+        Transform tableRoot = FindTableRoot(hit.collider.transform, hit.point);
         if (tableRoot == null)
             return;
 
@@ -73,16 +76,26 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
         if (!TryGetTableSurface(tableRoot, out Bounds tableFootprint, out float tabletopY))
             return;
 
+        Vector3 playerPushDirection = movement.MoveDirection;
+        playerPushDirection.y = 0f;
+        if (playerPushDirection.sqrMagnitude < 0.001f)
+            playerPushDirection = transform.forward;
+        playerPushDirection.Normalize();
+
         int knockedObjects = KnockLooseObjects(tableRoot, tableFootprint, tabletopY);
-        if (knockedObjects == 0)
+        bool tableMoved = moveTableOnImpact &&
+                          ApplyTableImpulse(tableRoot, tableFootprint, hit.point, playerPushDirection);
+
+        // Play feedback for the collision itself, even if the tabletop happened
+        // to be empty. This makes the feature easy to diagnose and still fun.
+        if (!tableMoved && knockedObjects == 0)
             return;
 
         nextImpactByTable[tableId] = Time.time + tableImpactCooldown;
 
-        Vector3 impactPoint = new Vector3(
-            tableFootprint.center.x,
-            tabletopY,
-            tableFootprint.center.z);
+        Vector3 impactPoint = hit.point.sqrMagnitude > 0.001f
+            ? hit.point
+            : new Vector3(tableFootprint.center.x, tabletopY, tableFootprint.center.z);
 
         PlayClatter(impactPoint);
 
@@ -90,15 +103,17 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
             NoiseEmitter.BroadcastNoise(impactPoint, guardHearingRadius);
 
         Debug.Log(
-            "[TabletopImpactPhysics] Sprint impact knocked " + knockedObjects +
-            " loose object(s) from " + tableRoot.name + ".",
+            "[TabletopImpactPhysics] Sprint impact: tableMoved=" + tableMoved +
+            ", looseObjects=" + knockedObjects +
+            ", table=" + tableRoot.name + ".",
             tableRoot);
     }
 
-    private Transform FindTableRoot(Transform hitTransform)
+    private Transform FindTableRoot(Transform hitTransform, Vector3 hitPoint)
     {
         Transform current = hitTransform;
 
+        // First prefer a clearly named table/desk in the hierarchy.
         while (current != null && current != transform)
         {
             string objectName = current.name.ToLowerInvariant();
@@ -112,7 +127,80 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
             current = current.parent;
         }
 
+        // Fallback for imported furniture whose nodes have generic names:
+        // look for the nearest compact, low, horizontal furniture assembly
+        // around the point where the player hit the collider.
+        current = hitTransform;
+        while (current != null && current != transform)
+        {
+            if (TryGetCombinedBounds(current, out Bounds candidateBounds))
+            {
+                bool compactFootprint =
+                    candidateBounds.size.x >= 0.55f &&
+                    candidateBounds.size.z >= 0.45f &&
+                    candidateBounds.size.x <= 4.5f &&
+                    candidateBounds.size.z <= 4.0f &&
+                    candidateBounds.size.y <= 1.8f;
+
+                bool hitNearFurniture =
+                    candidateBounds.Contains(hitPoint) ||
+                    Mathf.Abs(candidateBounds.center.y - hitPoint.y) <= 0.9f;
+
+                if (compactFootprint && hitNearFurniture)
+                    return current;
+            }
+
+            current = current.parent;
+        }
+
         return null;
+    }
+
+    private bool TryGetCombinedBounds(Transform root, out Bounds bounds)
+    {
+        bounds = default;
+        bool found = false;
+
+        Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Renderer item = renderers[i];
+            if (item == null || !item.enabled)
+                continue;
+
+            if (!found)
+            {
+                bounds = item.bounds;
+                found = true;
+            }
+            else
+            {
+                bounds.Encapsulate(item.bounds);
+            }
+        }
+
+        if (!found)
+        {
+            Collider[] colliders = root.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                Collider item = colliders[i];
+                if (item == null || !item.enabled || item.isTrigger)
+                    continue;
+
+                if (!found)
+                {
+                    bounds = item.bounds;
+                    found = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(item.bounds);
+                }
+            }
+        }
+
+        return found;
     }
 
     private bool TryGetTableSurface(
@@ -161,25 +249,11 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
             }
         }
 
-        if (!foundRenderer)
+        if (!foundRenderer &&
+            TryGetCombinedBounds(tableRoot, out Bounds combinedBounds))
         {
-            Collider[] colliders = tableRoot.GetComponentsInChildren<Collider>(true);
-            for (int i = 0; i < colliders.Length; i++)
-            {
-                Collider item = colliders[i];
-                if (item == null || !item.enabled || item.isTrigger)
-                    continue;
-
-                if (!foundRenderer)
-                {
-                    footprint = item.bounds;
-                    foundRenderer = true;
-                }
-                else
-                {
-                    footprint.Encapsulate(item.bounds);
-                }
-            }
+            footprint = combinedBounds;
+            foundRenderer = true;
         }
 
         if (!foundRenderer)
@@ -187,7 +261,6 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
 
         tabletopY = foundNamedSurface ? namedSurfaceBounds.max.y : footprint.max.y;
 
-        // A table must be wide enough to be a genuine tabletop, not a small prop.
         return footprint.size.x >= 0.35f &&
                footprint.size.z >= 0.35f &&
                !float.IsNegativeInfinity(tabletopY);
@@ -218,20 +291,19 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
             if (item == null || !item.enabled)
                 continue;
 
+            // Resolve a whole prop, not just one mesh part. This also permits
+            // loose props nested under a table/group in imported FBX hierarchies.
             Transform objectRoot = FindLooseObjectRoot(item.transform, tableRoot);
             if (objectRoot == null ||
                 objectRoot == transform ||
                 objectRoot.IsChildOf(transform) ||
-                objectRoot == tableRoot ||
-                objectRoot.IsChildOf(tableRoot))
+                objectRoot == tableRoot)
                 continue;
 
             int objectId = objectRoot.GetInstanceID();
             if (!processedObjects.Add(objectId))
                 continue;
 
-            // Include every mesh piece belonging to one prop so multi-part objects
-            // fall together instead of leaving a detached mesh behind.
             Renderer[] objectRenderers = objectRoot.GetComponentsInChildren<Renderer>(true);
             bool hasVisibleRenderer = false;
             Bounds objectBounds = default;
@@ -256,8 +328,7 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
             if (!hasVisibleRenderer)
                 continue;
 
-            // Only affect small objects standing on top of the table footprint.
-            if (objectBounds.min.y < tabletopY - 0.10f ||
+            if (objectBounds.min.y < tabletopY - 0.22f ||
                 objectBounds.center.y > topLimit)
                 continue;
 
@@ -267,11 +338,16 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
                     halfZ + objectBounds.extents.z)
                 continue;
 
-            // Avoid treating large nearby furniture/walls as tabletop clutter.
             if (objectBounds.size.x > tableFootprint.size.x * 0.72f ||
                 objectBounds.size.z > tableFootprint.size.z * 0.72f ||
                 objectBounds.size.y > objectSearchHeight * 0.9f)
                 continue;
+
+            // Loose objects parented to the table must be detached before the
+            // table gets its Rigidbody; otherwise a nested Rigidbody would
+            // make the object's physics unreliable.
+            if (objectRoot.IsChildOf(tableRoot))
+                objectRoot.SetParent(tableRoot.parent, true);
 
             Collider[] objectColliders = objectRoot.GetComponentsInChildren<Collider>(true);
             bool hasSolidCollider = false;
@@ -284,10 +360,7 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
 
                 MeshCollider meshCollider = objectCollider as MeshCollider;
                 if (meshCollider != null && !meshCollider.convex)
-                {
-                    // Dynamic Rigidbody objects require convex MeshColliders.
                     meshCollider.convex = true;
-                }
 
                 hasSolidCollider = true;
             }
@@ -321,7 +394,6 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
 
             Vector3 forceDirection =
                 (playerPushDirection + Vector3.up * upwardImpulse).normalized;
-
             float speedMultiplier = Mathf.Clamp(movement.CurrentSpeed / 5.4f, 0.65f, 1.35f);
             Vector3 force = forceDirection * impulseStrength * speedMultiplier;
             Vector3 forcePoint = objectBounds.center +
@@ -345,9 +417,6 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
     {
         Transform current = candidate;
 
-        // The supplied building asset groups furniture under names such as
-        // Stage_0_leftRoom / Stage_1_rightRoom. Stop at that group so a whole
-        // room is never given one Rigidbody.
         while (current.parent != null &&
                current.parent != tableRoot &&
                !current.parent.name.StartsWith("Stage_", System.StringComparison.OrdinalIgnoreCase) &&
@@ -357,6 +426,60 @@ public sealed class TabletopImpactPhysics : MonoBehaviour
         }
 
         return current;
+    }
+
+    private bool ApplyTableImpulse(
+        Transform tableRoot,
+        Bounds tableBounds,
+        Vector3 impactPoint,
+        Vector3 playerPushDirection)
+    {
+        Collider[] colliders = tableRoot.GetComponentsInChildren<Collider>(true);
+        bool hasSolidCollider = false;
+
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            Collider item = colliders[i];
+            if (item == null || !item.enabled || item.isTrigger)
+                continue;
+
+            MeshCollider meshCollider = item as MeshCollider;
+            if (meshCollider != null && !meshCollider.convex)
+                meshCollider.convex = true;
+
+            hasSolidCollider = true;
+        }
+
+        if (!hasSolidCollider)
+        {
+            BoxCollider box = tableRoot.gameObject.AddComponent<BoxCollider>();
+            box.center = tableRoot.InverseTransformPoint(tableBounds.center);
+
+            Vector3 scale = tableRoot.lossyScale;
+            box.size = new Vector3(
+                tableBounds.size.x / Mathf.Max(0.001f, Mathf.Abs(scale.x)),
+                tableBounds.size.y / Mathf.Max(0.001f, Mathf.Abs(scale.y)),
+                tableBounds.size.z / Mathf.Max(0.001f, Mathf.Abs(scale.z)));
+        }
+
+        Rigidbody body = tableRoot.GetComponent<Rigidbody>();
+        if (body == null)
+            body = tableRoot.gameObject.AddComponent<Rigidbody>();
+
+        body.isKinematic = false;
+        body.useGravity = true;
+        body.mass = tableMass;
+        body.interpolation = RigidbodyInterpolation.Interpolate;
+        body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        body.maxAngularVelocity = 8f;
+        body.WakeUp();
+
+        Vector3 force = playerPushDirection *
+                        tableImpulseStrength *
+                        Mathf.Clamp(movement.CurrentSpeed / 5.4f, 0.65f, 1.3f);
+
+        body.AddForceAtPosition(force, impactPoint, ForceMode.Impulse);
+        return true;
     }
 
     private void PlayClatter(Vector3 position)
