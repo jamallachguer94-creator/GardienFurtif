@@ -241,6 +241,7 @@ public class PlayerMovement : MonoBehaviour
     private CharacterController _characterController;
     private Collider[] _selfColliders;
     private readonly Collider[] _headroomHitsBuffer = new Collider[12];
+    private readonly RaycastHit[] _headroomRayHitsBuffer = new RaycastHit[12];
     private readonly RaycastHit[] _groundHitsBuffer = new RaycastHit[8];
 
     private Vector2 _moveInput;
@@ -613,42 +614,62 @@ public class PlayerMovement : MonoBehaviour
     }
 
     /// <summary>
-    /// Performs a non-allocating capsule overlap check in the upper portion of the standing volume
-    /// to verify that no solid ceiling or furniture blocks the player from standing up.
+    /// Checks only for surfaces above the player. Horizontal walls, closed doors and
+    /// furniture in front of the character must block movement, not force a crouch.
+    /// Downward-facing ceiling surfaces are detected with short upward rays.
     /// </summary>
     private bool CheckHeadroomForStanding()
     {
-        float checkRadius = Mathf.Max(0.05f, capsuleRadius * 0.92f);
-        Vector3 worldPos = transform.position;
+        float startHeight = crouchingHeight + 0.04f;
+        float rayDistance = Mathf.Max(
+            0.1f,
+            standingHeight + headroomClearanceBuffer - startHeight);
+        float offset = capsuleRadius * 0.68f;
+        Vector3 baseOrigin = transform.position + Vector3.up * startHeight;
 
-        // Bottom point starts inside the safe crouched volume; top point reaches full standing height + buffer
-        Vector3 bottomPoint = worldPos + Vector3.up * (crouchingHeight - checkRadius);
-        Vector3 topPoint = worldPos + Vector3.up * (standingHeight + headroomClearanceBuffer - checkRadius);
+        // Five samples cover the center and the four sides of the standing head area.
+        if (HasCeilingAbove(baseOrigin, rayDistance))
+            return false;
 
-        if (topPoint.y < bottomPoint.y)
-        {
-            topPoint.y = bottomPoint.y + 0.05f;
-        }
+        if (HasCeilingAbove(baseOrigin + transform.right * offset, rayDistance))
+            return false;
 
-        int overlapCount = Physics.OverlapCapsuleNonAlloc(
-            bottomPoint,
-            topPoint,
-            checkRadius,
-            _headroomHitsBuffer,
+        if (HasCeilingAbove(baseOrigin - transform.right * offset, rayDistance))
+            return false;
+
+        if (HasCeilingAbove(baseOrigin + transform.forward * offset, rayDistance))
+            return false;
+
+        if (HasCeilingAbove(baseOrigin - transform.forward * offset, rayDistance))
+            return false;
+
+        return true;
+    }
+
+    private bool HasCeilingAbove(Vector3 rayOrigin, float rayDistance)
+    {
+        int hitCount = Physics.RaycastNonAlloc(
+            rayOrigin,
+            Vector3.up,
+            _headroomRayHitsBuffer,
+            rayDistance,
             environmentLayerMask,
             QueryTriggerInteraction.Ignore
         );
 
-        for (int i = 0; i < overlapCount; i++)
+        for (int i = 0; i < hitCount; i++)
         {
-            Collider col = _headroomHitsBuffer[i];
-            if (col != null && !IsSelfCollider(col))
-            {
-                return false;
-            }
+            Collider hitCollider = _headroomRayHitsBuffer[i].collider;
+            if (hitCollider == null || IsSelfCollider(hitCollider))
+                continue;
+
+            // A ceiling underside faces downward. Vertical walls and door faces
+            // have near-horizontal normals and are deliberately ignored here.
+            if (_headroomRayHitsBuffer[i].normal.y <= -0.55f)
+                return true;
         }
 
-        return true;
+        return false;
     }
 
     private bool IsSelfCollider(Collider col)
