@@ -91,7 +91,9 @@ MonoBehaviour:
   terminalVelocity: -40
   groundCheckDistance: 0.18
   groundCheckRadiusScale: 0.9
-  environmentLayerMask: -1
+  environmentLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
   holdToCrouch: 1
   standingHeight: 1.75
   standingCenter: {x: 0, y: 0.875, z: 0}
@@ -209,6 +211,10 @@ PrefabInstance:
       propertyPath: m_Controller
       value: 
       objectReference: {fileID: 9100000, guid: 0d37c3814e25ca942b3f05c82c4967f5, type: 2}
+    - target: {fileID: 5866666021909216657, guid: ba6f33338c27bdb4da0fdcf941273da9, type: 3}
+      propertyPath: m_CullingMode
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5866666021909216657, guid: ba6f33338c27bdb4da0fdcf941273da9, type: 3}
       propertyPath: m_ApplyRootMotion
       value: 0

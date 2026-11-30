@@ -92,7 +92,7 @@ public static class NegativeScaleBoxColliderRepair
                 Undo.RecordObject(box, "Replace Negative-Scale BoxCollider");
                 bool wasEnabled = box.enabled;
                 bool wasTrigger = box.isTrigger;
-                PhysicMaterial material = box.sharedMaterial;
+                PhysicsMaterial material = box.sharedMaterial;
                 float contactOffset = box.contactOffset;
                 Vector3 center = box.center;
                 Vector3 size = Abs(box.size);
