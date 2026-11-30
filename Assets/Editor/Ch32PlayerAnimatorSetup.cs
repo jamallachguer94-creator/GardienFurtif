@@ -1,403 +1,489 @@
 #if UNITY_EDITOR
 using System;
-using System.Linq;
+using System.IO;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 
 /// <summary>
-/// Builds a clean, reusable Animator Controller for the Ch32 Mixamo character.
-/// The original AC_Ch32_Player.controller is preserved.
+/// Editor utility that inspects the 10 Ch32 FBX animation files, validates Humanoid Avatar and
+/// loop settings, and builds/updates AC_Ch32_Player_Connected.controller in-place so existing
+/// GUIDs and prefab references remain intact.
 /// </summary>
 public static class Ch32PlayerAnimatorSetup
 {
-    private const string OutputControllerPath =
-        "Assets/Prefabs/Characters/Animator/AC_Ch32_Player_Connected.controller";
+    public const string AnimationFolder = "Assets/Prefabs/Characters/animation";
+    public const string ControllerPath = "Assets/Prefabs/Characters/Animator/AC_Ch32_Player_Connected.controller";
+    public const string CharacterModelFbxPath = "Assets/Prefabs/Characters/Ch32_nonPBR.fbx";
+    public const string PlayerPrefabPath = "Assets/Prefabs/Characters/Player/Ch32_Player.prefab";
 
-    private const string AnimationFolder = "Assets/Prefabs/Characters/animation/";
+    // The 10 required animation FBX files
+    private const string FbxBreathingIdle = "Breathing Idle.fbx";
+    private const string FbxWalking = "Walking.fbx";
+    private const string FbxRunning = "Running.fbx";
+    private const string FbxCrouching = "Crouching.fbx";
+    private const string FbxCrouchingIdle = "Crouching Idle.fbx";
+    private const string FbxCrouchedWalking = "Crouched Walking.fbx";
+    private const string FbxCrouchToStand = "Crouch To Stand.fbx";
+    private const string FbxKneelingDown = "Kneeling Down.fbx";
+    private const string FbxKneelingIdle = "Kneeling Idle.fbx";
+    private const string FbxHandsForwardGesture = "Hands Forward Gesture.fbx";
 
-    private const string IdlePath = AnimationFolder + "Breathing Idle.fbx";
-    private const string WalkPath = AnimationFolder + "Walking.fbx";
-    private const string RunPath = AnimationFolder + "Running.fbx";
-    private const string CrouchIdlePath = AnimationFolder + "Crouching Idle.fbx";
-    private const string CrouchWalkPath = AnimationFolder + "Crouched Walking.fbx";
-    private const string CrouchDownPath = AnimationFolder + "Crouching.fbx";
-    private const string StandUpPath = AnimationFolder + "Crouch To Stand.fbx";
-    private const string KneelDownPath = AnimationFolder + "Kneeling Down.fbx";
-    private const string KneelIdlePath = AnimationFolder + "Kneeling Idle.fbx";
-
-    private const string SpeedParameter = "Speed";
-    private const string CrouchParameter = "IsCrouching";
-    private const string CapturedParameter = "IsCaptured";
-    private const string CaptureTrigger = "Capture";
-
-    [MenuItem("Tools/Gardien Furtif/Player/01 - Build Connected Ch32 Animator")]
-    public static void BuildConnectedAnimator()
+    [MenuItem("Tools/Gardien Furtif/Rebuild Ch32 Animator Controller (All 10 Animations)", priority = 10)]
+    public static void BuildOrUpdateAnimatorController()
     {
-        string[] requiredPaths =
-        {
-            IdlePath, WalkPath, RunPath,
-            CrouchIdlePath, CrouchWalkPath,
-            CrouchDownPath, StandUpPath,
-            KneelDownPath, KneelIdlePath
-        };
+        EnsureDirectoryExists(Path.GetDirectoryName(ControllerPath));
 
-        string[] missing = requiredPaths
-            .Where(path => AssetDatabase.LoadMainAssetAtPath(path) == null)
-            .ToArray();
+        Avatar ch32Avatar = ResolveCh32Avatar();
 
-        if (missing.Length > 0)
-        {
-            EditorUtility.DisplayDialog(
-                "Ch32 Animator Setup",
-                "The following animation FBX files are missing:\n\n" +
-                string.Join("\n", missing) +
-                "\n\nNo controller was changed.",
-                "OK");
-            return;
-        }
+        // 1. Load and validate all 10 AnimationClips from their FBX containers
+        AnimationClip clipBreathingIdle = LoadAndConfigureClip(FbxBreathingIdle, shouldLoop: true, ch32Avatar);
+        AnimationClip clipWalking = LoadAndConfigureClip(FbxWalking, shouldLoop: true, ch32Avatar);
+        AnimationClip clipRunning = LoadAndConfigureClip(FbxRunning, shouldLoop: true, ch32Avatar);
 
-        if (AssetDatabase.LoadAssetAtPath<AnimatorController>(OutputControllerPath) != null)
-        {
-            bool rebuild = EditorUtility.DisplayDialog(
-                "Rebuild Connected Ch32 Animator",
-                "A generated connected controller already exists. Replace only that generated controller? " +
-                "The original AC_Ch32_Player.controller and all FBX files will remain untouched.",
-                "Rebuild Connected Controller",
-                "Cancel");
+        AnimationClip clipCrouching = LoadAndConfigureClip(FbxCrouching, shouldLoop: false, ch32Avatar);
+        AnimationClip clipCrouchingIdle = LoadAndConfigureClip(FbxCrouchingIdle, shouldLoop: true, ch32Avatar);
+        AnimationClip clipCrouchedWalking = LoadAndConfigureClip(FbxCrouchedWalking, shouldLoop: true, ch32Avatar);
+        AnimationClip clipCrouchToStand = LoadAndConfigureClip(FbxCrouchToStand, shouldLoop: false, ch32Avatar);
 
-            if (!rebuild)
-                return;
+        AnimationClip clipKneelingDown = LoadAndConfigureClip(FbxKneelingDown, shouldLoop: false, ch32Avatar);
+        AnimationClip clipKneelingIdle = LoadAndConfigureClip(FbxKneelingIdle, shouldLoop: true, ch32Avatar);
 
-            AssetDatabase.DeleteAsset(OutputControllerPath);
-        }
+        AnimationClip clipHandsForwardGesture = LoadAndConfigureClip(FbxHandsForwardGesture, shouldLoop: false, ch32Avatar);
 
-        // Enforce loop settings consistently before reading the animation clips.
-        SetLoopTime(IdlePath, true);
-        SetLoopTime(WalkPath, true);
-        SetLoopTime(RunPath, true);
-        SetLoopTime(CrouchIdlePath, true);
-        SetLoopTime(CrouchWalkPath, true);
-        SetLoopTime(CrouchDownPath, false);
-        SetLoopTime(StandUpPath, false);
-        SetLoopTime(KneelDownPath, false);
-        SetLoopTime(KneelIdlePath, true);
-
-        AssetDatabase.Refresh();
-
-        AnimationClip idle = LoadClip(IdlePath);
-        AnimationClip walk = LoadClip(WalkPath);
-        AnimationClip run = LoadClip(RunPath);
-        AnimationClip crouchIdle = LoadClip(CrouchIdlePath);
-        AnimationClip crouchWalk = LoadClip(CrouchWalkPath);
-        AnimationClip crouchDown = LoadClip(CrouchDownPath);
-        AnimationClip standUp = LoadClip(StandUpPath);
-        AnimationClip kneelDown = LoadClip(KneelDownPath);
-        AnimationClip kneelIdle = LoadClip(KneelIdlePath);
-
-        AnimationClip[] clips =
-        {
-            idle, walk, run, crouchIdle, crouchWalk,
-            crouchDown, standUp, kneelDown, kneelIdle
-        };
-
-        if (clips.Any(clip => clip == null))
-        {
-            EditorUtility.DisplayDialog(
-                "Ch32 Animator Setup",
-                "Unity could not read one or more Animation Clips from the FBX files. " +
-                "Check that each FBX has Animation Import enabled. No controller was created.",
-                "OK");
-            return;
-        }
-
-        AnimatorController controller =
-            AnimatorController.CreateAnimatorControllerAtPath(OutputControllerPath);
-
+        // 2. Load existing controller to preserve GUID, or create if missing
+        AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
         if (controller == null)
         {
-            EditorUtility.DisplayDialog(
-                "Ch32 Animator Setup",
-                "Unity could not create the connected Animator Controller.",
-                "OK");
-            return;
+            controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+        }
+        else
+        {
+            ClearExistingControllerContents(controller);
         }
 
-        controller.AddParameter(SpeedParameter, AnimatorControllerParameterType.Float);
-        controller.AddParameter(CrouchParameter, AnimatorControllerParameterType.Bool);
-        controller.AddParameter(CapturedParameter, AnimatorControllerParameterType.Bool);
-        controller.AddParameter(CaptureTrigger, AnimatorControllerParameterType.Trigger);
+        // 3. Add all Animator parameters required by Ch32PlayerAnimationBridge
+        controller.AddParameter(Ch32PlayerAnimationBridge.ParamSpeed, AnimatorControllerParameterType.Float);
+        controller.AddParameter(Ch32PlayerAnimationBridge.ParamRawSpeed, AnimatorControllerParameterType.Float);
+        controller.AddParameter(Ch32PlayerAnimationBridge.ParamMotionSpeed, AnimatorControllerParameterType.Float);
+        controller.AddParameter(Ch32PlayerAnimationBridge.ParamIsMoving, AnimatorControllerParameterType.Bool);
+        controller.AddParameter(Ch32PlayerAnimationBridge.ParamIsSprinting, AnimatorControllerParameterType.Bool);
+        controller.AddParameter(Ch32PlayerAnimationBridge.ParamIsCrouching, AnimatorControllerParameterType.Bool);
+        controller.AddParameter(Ch32PlayerAnimationBridge.ParamIsGrounded, AnimatorControllerParameterType.Bool);
+        controller.AddParameter(Ch32PlayerAnimationBridge.ParamIsCaptured, AnimatorControllerParameterType.Bool);
+        controller.AddParameter(Ch32PlayerAnimationBridge.ParamTriggerCapture, AnimatorControllerParameterType.Trigger);
+        controller.AddParameter(Ch32PlayerAnimationBridge.ParamTriggerRelease, AnimatorControllerParameterType.Trigger);
+        controller.AddParameter(Ch32PlayerAnimationBridge.ParamTriggerGesture, AnimatorControllerParameterType.Trigger);
 
-        AnimatorStateMachine machine = controller.layers[0].stateMachine;
+        AnimatorStateMachine rootSm = controller.layers[0].stateMachine;
+        rootSm.name = "Base Layer";
 
-        // Remove the empty default state that Unity may create with a new controller.
-        foreach (ChildAnimatorState child in machine.states)
-            machine.RemoveState(child.state);
+        // 4. Create Standing Locomotion Blend Tree (Clips 1, 2, 3: Breathing Idle, Walking, Running)
+        BlendTree standingTree;
+        AnimatorState stateStandingLocomotion = controller.CreateBlendTreeInController(
+            "Standing Locomotion",
+            out standingTree,
+            0
+        );
+        SetStatePosition(rootSm, stateStandingLocomotion, new Vector3(300f, 120f, 0f));
+        standingTree.name = "Standing Locomotion BlendTree";
+        standingTree.blendType = BlendTreeType.Simple1D;
+        standingTree.blendParameter = Ch32PlayerAnimationBridge.ParamSpeed;
+        standingTree.useAutomaticThresholds = false;
+        standingTree.AddChild(clipBreathingIdle, 0.0f);
+        standingTree.AddChild(clipWalking, 0.5f);
+        standingTree.AddChild(clipRunning, 1.0f);
 
-        foreach (AnimatorStateTransition transition in machine.anyStateTransitions)
-            machine.RemoveAnyStateTransition(transition);
+        rootSm.defaultState = stateStandingLocomotion;
 
-        BlendTree normalTree = CreateBlendTree(
-            controller,
-            "BT_Locomotion",
-            new[]
-            {
-                new ChildMotion { motion = idle, threshold = 0f },
-                new ChildMotion { motion = walk, threshold = 3.2f },
-                new ChildMotion { motion = run, threshold = 5.2f }
-            });
+        // 5. Create Crouch States (Clips 4, 5, 6, 7: Crouching, Crouching Idle, Crouched Walking, Crouch To Stand)
+        AnimatorState stateCrouchEnter = rootSm.AddState("Crouching Enter", new Vector3(580f, 20f, 0f));
+        stateCrouchEnter.motion = clipCrouching;
+        stateCrouchEnter.speed = 1.25f;
 
-        BlendTree crouchTree = CreateBlendTree(
-            controller,
-            "BT_Crouch_Locomotion",
-            new[]
-            {
-                new ChildMotion { motion = crouchIdle, threshold = 0f },
-                new ChildMotion { motion = crouchWalk, threshold = 1.65f }
-            });
+        BlendTree crouchTree;
+        AnimatorState stateCrouchLocomotion = controller.CreateBlendTreeInController(
+            "Crouch Locomotion",
+            out crouchTree,
+            0
+        );
+        SetStatePosition(rootSm, stateCrouchLocomotion, new Vector3(840f, 120f, 0f));
+        crouchTree.name = "Crouch Locomotion BlendTree";
+        crouchTree.blendType = BlendTreeType.Simple1D;
+        crouchTree.blendParameter = Ch32PlayerAnimationBridge.ParamSpeed;
+        crouchTree.useAutomaticThresholds = false;
+        crouchTree.AddChild(clipCrouchingIdle, 0.0f);
+        crouchTree.AddChild(clipCrouchedWalking, 0.5f);
+        crouchTree.AddChild(clipCrouchedWalking, 1.0f);
 
-        AnimatorState locomotion = machine.AddState(
-            "Locomotion - Idle Walk Run", new Vector3(280f, 80f, 0f));
-        locomotion.motion = normalTree;
+        AnimatorState stateCrouchExit = rootSm.AddState("Crouch To Stand", new Vector3(580f, 220f, 0f));
+        stateCrouchExit.motion = clipCrouchToStand;
+        stateCrouchExit.speed = 1.25f;
 
-        AnimatorState crouchStart = machine.AddState(
-            "Crouch Down", new Vector3(560f, 230f, 0f));
-        crouchStart.motion = crouchDown;
+        // 6. Create Captured / Kneeling States (Clips 8, 9: Kneeling Down, Kneeling Idle)
+        AnimatorState stateKneelingDown = rootSm.AddState("Kneeling Down", new Vector3(300f, -140f, 0f));
+        stateKneelingDown.motion = clipKneelingDown;
+        stateKneelingDown.speed = 1.0f;
 
-        AnimatorState crouchLocomotion = machine.AddState(
-            "Crouched - Idle Walk", new Vector3(840f, 230f, 0f));
-        crouchLocomotion.motion = crouchTree;
+        AnimatorState stateKneelingIdle = rootSm.AddState("Kneeling Idle", new Vector3(580f, -140f, 0f));
+        stateKneelingIdle.motion = clipKneelingIdle;
+        stateKneelingIdle.speed = 1.0f;
 
-        AnimatorState standUpState = machine.AddState(
-            "Crouch To Stand", new Vector3(560f, 80f, 0f));
-        standUpState.motion = standUp;
+        // 7. Create Hands Forward Gesture State (Clip 10: Hands Forward Gesture)
+        AnimatorState stateHandsForwardGesture = rootSm.AddState("Hands Forward Gesture", new Vector3(300f, 310f, 0f));
+        stateHandsForwardGesture.motion = clipHandsForwardGesture;
+        stateHandsForwardGesture.speed = 1.0f;
 
-        AnimatorState kneelingDown = machine.AddState(
-            "Captured - Kneeling Down", new Vector3(560f, 450f, 0f));
-        kneelingDown.motion = kneelDown;
+        // 8. Wire Crouch Transitions
+        // Standing -> Crouch Enter
+        AnimatorStateTransition toCrouchEnter = stateStandingLocomotion.AddTransition(stateCrouchEnter);
+        toCrouchEnter.hasExitTime = false;
+        toCrouchEnter.duration = 0.14f;
+        toCrouchEnter.AddCondition(AnimatorConditionMode.If, 0f, Ch32PlayerAnimationBridge.ParamIsCrouching);
 
-        AnimatorState kneelingIdle = machine.AddState(
-            "Captured - Kneeling Idle", new Vector3(840f, 450f, 0f));
-        kneelingIdle.motion = kneelIdle;
+        // Crouch Enter -> Crouch Locomotion (on clip completion)
+        AnimatorStateTransition enterToCrouchLoco = stateCrouchEnter.AddTransition(stateCrouchLocomotion);
+        enterToCrouchLoco.hasExitTime = true;
+        enterToCrouchLoco.exitTime = 0.82f;
+        enterToCrouchLoco.duration = 0.15f;
 
-        machine.defaultState = locomotion;
+        // Crouch Enter -> Crouch Locomotion (immediate blend if player is actively moving in crouch)
+        AnimatorStateTransition enterToCrouchMoving = stateCrouchEnter.AddTransition(stateCrouchLocomotion);
+        enterToCrouchMoving.hasExitTime = true;
+        enterToCrouchMoving.exitTime = 0.35f;
+        enterToCrouchMoving.duration = 0.18f;
+        enterToCrouchMoving.AddCondition(AnimatorConditionMode.If, 0f, Ch32PlayerAnimationBridge.ParamIsMoving);
 
-        AddConditionTransition(
-            locomotion, crouchStart,
-            AnimatorConditionMode.If, CrouchParameter, 0.12f);
+        // Crouch Enter -> Crouch Exit (if player releases crouch early)
+        AnimatorStateTransition enterAbortToStand = stateCrouchEnter.AddTransition(stateCrouchExit);
+        enterAbortToStand.hasExitTime = false;
+        enterAbortToStand.duration = 0.15f;
+        enterAbortToStand.AddCondition(AnimatorConditionMode.IfNot, 0f, Ch32PlayerAnimationBridge.ParamIsCrouching);
 
-        AddExitTimeTransition(crouchStart, crouchLocomotion, 0.95f, 0.10f);
+        // Crouch Locomotion -> Crouch Exit
+        AnimatorStateTransition crouchToExit = stateCrouchLocomotion.AddTransition(stateCrouchExit);
+        crouchToExit.hasExitTime = false;
+        crouchToExit.duration = 0.14f;
+        crouchToExit.AddCondition(AnimatorConditionMode.IfNot, 0f, Ch32PlayerAnimationBridge.ParamIsCrouching);
 
-        AddConditionTransition(
-            crouchLocomotion, standUpState,
-            AnimatorConditionMode.IfNot, CrouchParameter, 0.12f);
+        // Crouch Exit -> Standing Locomotion (on clip completion)
+        AnimatorStateTransition exitToStanding = stateCrouchExit.AddTransition(stateStandingLocomotion);
+        exitToStanding.hasExitTime = true;
+        exitToStanding.exitTime = 0.85f;
+        exitToStanding.duration = 0.15f;
 
-        AddExitTimeTransition(standUpState, locomotion, 0.95f, 0.10f);
+        // Crouch Exit -> Standing Locomotion (responsive early blend if player moves while standing up)
+        AnimatorStateTransition exitToStandingMoving = stateCrouchExit.AddTransition(stateStandingLocomotion);
+        exitToStandingMoving.hasExitTime = true;
+        exitToStandingMoving.exitTime = 0.45f;
+        exitToStandingMoving.duration = 0.18f;
+        exitToStandingMoving.AddCondition(AnimatorConditionMode.If, 0f, Ch32PlayerAnimationBridge.ParamIsMoving);
+        exitToStandingMoving.AddCondition(AnimatorConditionMode.IfNot, 0f, Ch32PlayerAnimationBridge.ParamIsCrouching);
 
-        AnimatorStateTransition captureTransition =
-            machine.AddAnyStateTransition(kneelingDown);
-        captureTransition.hasExitTime = false;
-        captureTransition.hasFixedDuration = true;
-        captureTransition.duration = 0.08f;
-        captureTransition.canTransitionToSelf = false;
-        captureTransition.AddCondition(
-            AnimatorConditionMode.If, 0f, CaptureTrigger);
+        // Crouch Exit -> Crouch Enter (if player presses crouch again before finishing stand-up)
+        AnimatorStateTransition exitBackToCrouch = stateCrouchExit.AddTransition(stateCrouchEnter);
+        exitBackToCrouch.hasExitTime = false;
+        exitBackToCrouch.duration = 0.15f;
+        exitBackToCrouch.AddCondition(AnimatorConditionMode.If, 0f, Ch32PlayerAnimationBridge.ParamIsCrouching);
 
-        AddExitTimeTransition(kneelingDown, kneelingIdle, 0.95f, 0.10f);
+        // 9. Wire Captured (Kneeling Down -> Kneeling Idle) Transitions
+        AnimatorStateTransition anyToKneeling = rootSm.AddAnyStateTransition(stateKneelingDown);
+        anyToKneeling.hasExitTime = false;
+        anyToKneeling.duration = 0.18f;
+        anyToKneeling.canTransitionToSelf = false;
+        anyToKneeling.AddCondition(AnimatorConditionMode.If, 0f, Ch32PlayerAnimationBridge.ParamTriggerCapture);
 
-        AddConditionTransition(
-            kneelingIdle, locomotion,
-            AnimatorConditionMode.IfNot, CapturedParameter, 0.15f);
+        // Fallback direct transition from Standing/Crouch if IsCaptured bool is set directly
+        AnimatorStateTransition standingToKneeling = stateStandingLocomotion.AddTransition(stateKneelingDown);
+        standingToKneeling.hasExitTime = false;
+        standingToKneeling.duration = 0.18f;
+        standingToKneeling.AddCondition(AnimatorConditionMode.If, 0f, Ch32PlayerAnimationBridge.ParamIsCaptured);
 
-        machine.anyStatePosition = new Vector3(80f, 450f, 0f);
-        machine.entryPosition = new Vector3(80f, 80f, 0f);
-        machine.exitPosition = new Vector3(1120f, 80f, 0f);
+        AnimatorStateTransition crouchToKneeling = stateCrouchLocomotion.AddTransition(stateKneelingDown);
+        crouchToKneeling.hasExitTime = false;
+        crouchToKneeling.duration = 0.18f;
+        crouchToKneeling.AddCondition(AnimatorConditionMode.If, 0f, Ch32PlayerAnimationBridge.ParamIsCaptured);
+
+        // Kneeling Down -> Kneeling Idle
+        AnimatorStateTransition kneelingDownToIdle = stateKneelingDown.AddTransition(stateKneelingIdle);
+        kneelingDownToIdle.hasExitTime = true;
+        kneelingDownToIdle.exitTime = 0.88f;
+        kneelingDownToIdle.duration = 0.16f;
+
+        // Release from Kneeling Idle / Down -> Standing or Crouch Locomotion
+        AnimatorStateTransition kneelingIdleToStand = stateKneelingIdle.AddTransition(stateStandingLocomotion);
+        kneelingIdleToStand.hasExitTime = false;
+        kneelingIdleToStand.duration = 0.25f;
+        kneelingIdleToStand.AddCondition(AnimatorConditionMode.IfNot, 0f, Ch32PlayerAnimationBridge.ParamIsCaptured);
+        kneelingIdleToStand.AddCondition(AnimatorConditionMode.IfNot, 0f, Ch32PlayerAnimationBridge.ParamIsCrouching);
+
+        AnimatorStateTransition kneelingIdleToCrouch = stateKneelingIdle.AddTransition(stateCrouchLocomotion);
+        kneelingIdleToCrouch.hasExitTime = false;
+        kneelingIdleToCrouch.duration = 0.25f;
+        kneelingIdleToCrouch.AddCondition(AnimatorConditionMode.IfNot, 0f, Ch32PlayerAnimationBridge.ParamIsCaptured);
+        kneelingIdleToCrouch.AddCondition(AnimatorConditionMode.If, 0f, Ch32PlayerAnimationBridge.ParamIsCrouching);
+
+        AnimatorStateTransition kneelingDownToStand = stateKneelingDown.AddTransition(stateStandingLocomotion);
+        kneelingDownToStand.hasExitTime = false;
+        kneelingDownToStand.duration = 0.22f;
+        kneelingDownToStand.AddCondition(AnimatorConditionMode.IfNot, 0f, Ch32PlayerAnimationBridge.ParamIsCaptured);
+
+        // 10. Wire Hands Forward Gesture Transitions (One-shot -> returns to active Standing or Crouch locomotion)
+        AnimatorStateTransition standingToGesture = stateStandingLocomotion.AddTransition(stateHandsForwardGesture);
+        standingToGesture.hasExitTime = false;
+        standingToGesture.duration = 0.15f;
+        standingToGesture.AddCondition(AnimatorConditionMode.If, 0f, Ch32PlayerAnimationBridge.ParamTriggerGesture);
+        standingToGesture.AddCondition(AnimatorConditionMode.IfNot, 0f, Ch32PlayerAnimationBridge.ParamIsCaptured);
+
+        AnimatorStateTransition crouchToGesture = stateCrouchLocomotion.AddTransition(stateHandsForwardGesture);
+        crouchToGesture.hasExitTime = false;
+        crouchToGesture.duration = 0.18f;
+        crouchToGesture.AddCondition(AnimatorConditionMode.If, 0f, Ch32PlayerAnimationBridge.ParamTriggerGesture);
+        crouchToGesture.AddCondition(AnimatorConditionMode.IfNot, 0f, Ch32PlayerAnimationBridge.ParamIsCaptured);
+
+        // Return from Hands Forward Gesture to Standing Locomotion
+        AnimatorStateTransition gestureToStanding = stateHandsForwardGesture.AddTransition(stateStandingLocomotion);
+        gestureToStanding.hasExitTime = true;
+        gestureToStanding.exitTime = 0.88f;
+        gestureToStanding.duration = 0.20f;
+        gestureToStanding.AddCondition(AnimatorConditionMode.IfNot, 0f, Ch32PlayerAnimationBridge.ParamIsCrouching);
+
+        // Return from Hands Forward Gesture to Crouch Locomotion if crouched
+        AnimatorStateTransition gestureToCrouch = stateHandsForwardGesture.AddTransition(stateCrouchLocomotion);
+        gestureToCrouch.hasExitTime = true;
+        gestureToCrouch.exitTime = 0.88f;
+        gestureToCrouch.duration = 0.20f;
+        gestureToCrouch.AddCondition(AnimatorConditionMode.If, 0f, Ch32PlayerAnimationBridge.ParamIsCrouching);
 
         EditorUtility.SetDirty(controller);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
-        EditorUtility.DisplayDialog(
-            "Ch32 Animator Setup",
-            "Connected Animator Controller created successfully:\n\n" +
-            OutputControllerPath +
-            "\n\nParameters: Speed, IsCrouching, IsCaptured, Capture" +
-            "\nNormal movement and crouched movement use 1D Blend Trees." +
-            "\nCapture uses Kneeling Down followed by Kneeling Idle." +
-            "\n\nThe original controller and source FBX files were preserved.",
-            "OK");
+        SyncPlayerPrefabReferences(controller, ch32Avatar);
 
-        Debug.Log("[Gardien Furtif] Connected Ch32 Animator created at " + OutputControllerPath);
+        Debug.Log($"[Ch32PlayerAnimatorSetup] Successfully built '{ControllerPath}' with all 10 Ch32 animations.");
     }
 
-    [MenuItem("Tools/Gardien Furtif/Player/02 - Assign Connected Animator To Selected Player")]
-    public static void AssignConnectedAnimatorToSelectedPlayer()
+    private static void SetStatePosition(AnimatorStateMachine stateMachine, AnimatorState targetState, Vector3 position)
     {
-        GameObject selected = Selection.activeGameObject;
-        if (selected == null)
+        ChildAnimatorState[] childStates = stateMachine.states;
+        for (int i = 0; i < childStates.Length; i++)
         {
-            EditorUtility.DisplayDialog(
-                "Assign Ch32 Animator",
-                "Select the Player root or the Ch32 character object in the Hierarchy first.",
-                "OK");
+            if (childStates[i].state == targetState)
+            {
+                childStates[i].position = position;
+                stateMachine.states = childStates;
+                return;
+            }
+        }
+    }
+
+    private static void ClearExistingControllerContents(AnimatorController controller)
+    {
+        // Remove sub-asset BlendTrees from the controller asset before rebuilding
+        UnityEngine.Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(ControllerPath);
+        for (int i = 0; i < subAssets.Length; i++)
+        {
+            if (subAssets[i] is BlendTree bt)
+            {
+                UnityEngine.Object.DestroyImmediate(bt, true);
+            }
+        }
+
+        if (controller.layers.Length > 0)
+        {
+            AnimatorStateMachine sm = controller.layers[0].stateMachine;
+            ChildAnimatorState[] states = sm.states;
+            for (int i = states.Length - 1; i >= 0; i--)
+            {
+                sm.RemoveState(states[i].state);
+            }
+
+            AnimatorStateTransition[] anyTransitions = sm.anyStateTransitions;
+            for (int i = anyTransitions.Length - 1; i >= 0; i--)
+            {
+                sm.RemoveAnyStateTransition(anyTransitions[i]);
+            }
+        }
+
+        AnimatorControllerParameter[] parameters = controller.parameters;
+        for (int i = parameters.Length - 1; i >= 0; i--)
+        {
+            controller.RemoveParameter(parameters[i]);
+        }
+    }
+
+    private static Avatar ResolveCh32Avatar()
+    {
+        Avatar avatar = AssetDatabase.LoadAssetAtPath<Avatar>(CharacterModelFbxPath);
+        if (avatar != null)
+        {
+            return avatar;
+        }
+
+        string[] guids = AssetDatabase.FindAssets("Ch32_nonPBR t:Model");
+        for (int i = 0; i < guids.Length; i++)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+            avatar = AssetDatabase.LoadAssetAtPath<Avatar>(path);
+            if (avatar != null)
+            {
+                return avatar;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Inspects all sub-assets inside the FBX file (handling Mixamo's "mixamo.com" internal clip naming)
+    /// and configures loopTime and root pose baking on the ModelImporter.
+    /// </summary>
+    private static AnimationClip LoadAndConfigureClip(string fbxFileName, bool shouldLoop, Avatar referenceAvatar)
+    {
+        string fullPath = $"{AnimationFolder}/{fbxFileName}";
+        if (!File.Exists(fullPath))
+        {
+            string searchName = Path.GetFileNameWithoutExtension(fbxFileName);
+            string[] guids = AssetDatabase.FindAssets($"{searchName} t:Model", new[] { AnimationFolder });
+            if (guids.Length > 0)
+            {
+                fullPath = AssetDatabase.GUIDToAssetPath(guids[0]);
+            }
+        }
+
+        ModelImporter importer = AssetImporter.GetAtPath(fullPath) as ModelImporter;
+        if (importer != null)
+        {
+            bool importerChanged = false;
+
+            if (importer.animationType != ModelImporterAnimationType.Human)
+            {
+                importer.animationType = ModelImporterAnimationType.Human;
+                importerChanged = true;
+            }
+
+            if (referenceAvatar != null && importer.sourceAvatar != referenceAvatar)
+            {
+                importer.sourceAvatar = referenceAvatar;
+                importerChanged = true;
+            }
+
+            ModelImporterClipAnimation[] clipAnimations = importer.clipAnimations;
+            if (clipAnimations == null || clipAnimations.Length == 0)
+            {
+                clipAnimations = importer.defaultClipAnimations;
+            }
+
+            if (clipAnimations != null && clipAnimations.Length > 0)
+            {
+                for (int i = 0; i < clipAnimations.Length; i++)
+                {
+                    if (clipAnimations[i].loopTime != shouldLoop ||
+                        !clipAnimations[i].lockRootHeightY ||
+                        !clipAnimations[i].lockRootRotation ||
+                        !clipAnimations[i].keepOriginalPositionY)
+                    {
+                        clipAnimations[i].loopTime = shouldLoop;
+                        clipAnimations[i].loopPose = shouldLoop;
+                        clipAnimations[i].lockRootRotation = true;
+                        clipAnimations[i].lockRootHeightY = true;
+                        clipAnimations[i].lockRootPositionXZ = false;
+                        clipAnimations[i].keepOriginalOrientation = true;
+                        clipAnimations[i].keepOriginalPositionY = true;
+                        clipAnimations[i].keepOriginalPositionXZ = true;
+                        importerChanged = true;
+                    }
+                }
+
+                if (importerChanged)
+                {
+                    importer.clipAnimations = clipAnimations;
+                    importer.SaveAndReimport();
+                }
+            }
+        }
+
+        UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(fullPath);
+        AnimationClip resolvedClip = null;
+
+        for (int i = 0; i < assets.Length; i++)
+        {
+            if (assets[i] is AnimationClip clip && !clip.name.StartsWith("__preview__", StringComparison.OrdinalIgnoreCase))
+            {
+                resolvedClip = clip;
+                break;
+            }
+        }
+
+        if (resolvedClip == null)
+        {
+            Debug.LogError($"[Ch32PlayerAnimatorSetup] Could not find a valid AnimationClip inside '{fullPath}'.");
+        }
+
+        return resolvedClip;
+    }
+
+    private static void SyncPlayerPrefabReferences(AnimatorController controller, Avatar ch32Avatar)
+    {
+        GameObject prefabRoot = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+        if (prefabRoot == null)
+        {
             return;
         }
 
-        AnimatorController controller =
-            AssetDatabase.LoadAssetAtPath<AnimatorController>(OutputControllerPath);
-
-        if (controller == null)
+        using (PrefabUtility.EditPrefabContentsScope scope = new PrefabUtility.EditPrefabContentsScope(PlayerPrefabPath))
         {
-            EditorUtility.DisplayDialog(
-                "Assign Ch32 Animator",
-                "The connected controller has not been generated yet. Run menu item 01 first.",
-                "OK");
-            return;
-        }
+            GameObject root = scope.prefabContentsRoot;
 
-        Animator animator = selected.GetComponent<Animator>();
-        if (animator == null)
-            animator = selected.GetComponentInChildren<Animator>(true);
+            CharacterController cc = root.GetComponent<CharacterController>();
+            if (cc == null)
+            {
+                cc = root.AddComponent<CharacterController>();
+            }
 
-        if (animator == null)
-        {
-            EditorUtility.DisplayDialog(
-                "Assign Ch32 Animator",
-                "No Animator component was found on the selected object or its children.",
-                "OK");
-            return;
-        }
+            cc.height = 1.80f;
+            cc.center = new Vector3(0f, 0.90f, 0f);
+            cc.radius = 0.30f;
+            cc.stepOffset = 0.30f;
+            cc.slopeLimit = 45f;
+            cc.skinWidth = 0.03f;
 
-        Undo.RecordObject(animator, "Assign Connected Ch32 Animator");
-        animator.runtimeAnimatorController = controller;
-        animator.applyRootMotion = false;
-        EditorUtility.SetDirty(animator);
+            PlayerMovement movement = root.GetComponent<PlayerMovement>();
+            if (movement == null)
+            {
+                movement = root.AddComponent<PlayerMovement>();
+            }
 
-        PlayerMovement movement = selected.GetComponent<PlayerMovement>();
-        if (movement == null)
-            movement = selected.GetComponentInParent<PlayerMovement>();
-
-        string message =
-            "The connected Animator Controller was assigned to:\n" +
-            animator.gameObject.name +
-            "\n\nApply Root Motion is disabled so CharacterController movement remains in control.";
-
-        if (movement != null)
-        {
-            Ch32PlayerAnimationBridge bridge =
-                movement.GetComponent<Ch32PlayerAnimationBridge>();
-
+            Ch32PlayerAnimationBridge bridge = root.GetComponent<Ch32PlayerAnimationBridge>();
             if (bridge == null)
-                bridge = Undo.AddComponent<Ch32PlayerAnimationBridge>(movement.gameObject);
-
-            SerializedObject serializedBridge = new SerializedObject(bridge);
-            serializedBridge.FindProperty("movement").objectReferenceValue = movement;
-            serializedBridge.FindProperty("animator").objectReferenceValue = animator;
-            serializedBridge.ApplyModifiedProperties();
-
-            message += "\n\nCh32PlayerAnimationBridge was also added to the Player root.";
-        }
-        else
-        {
-            message +=
-                "\n\nNo PlayerMovement component was found. The controller is assigned, " +
-                "but automatic movement parameters will work only after the bridge is added " +
-                "to a Player root that has PlayerMovement.";
-        }
-
-        EditorUtility.DisplayDialog("Assign Ch32 Animator", message, "OK");
-    }
-
-    private static void SetLoopTime(string assetPath, bool loop)
-    {
-        ModelImporter importer = AssetImporter.GetAtPath(assetPath) as ModelImporter;
-        if (importer == null)
-            throw new InvalidOperationException("Could not access ModelImporter for " + assetPath);
-
-        ModelImporterClipAnimation[] clipSettings = importer.clipAnimations;
-        if (clipSettings == null || clipSettings.Length == 0)
-            clipSettings = importer.defaultClipAnimations;
-
-        if (clipSettings == null || clipSettings.Length == 0)
-            throw new InvalidOperationException("No animation clip settings found in " + assetPath);
-
-        bool changed = false;
-        for (int i = 0; i < clipSettings.Length; i++)
-        {
-            if (clipSettings[i].loopTime != loop)
             {
-                clipSettings[i].loopTime = loop;
-                changed = true;
+                bridge = root.AddComponent<Ch32PlayerAnimationBridge>();
             }
 
-            if (clipSettings[i].loopPose != loop)
+            Animator animator = root.GetComponentInChildren<Animator>(true);
+            if (animator != null)
             {
-                clipSettings[i].loopPose = loop;
-                changed = true;
+                animator.runtimeAnimatorController = controller;
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                if (ch32Avatar != null)
+                {
+                    animator.avatar = ch32Avatar;
+                }
             }
-        }
 
-        if (changed)
-        {
-            importer.clipAnimations = clipSettings;
-            importer.SaveAndReimport();
+            bridge.ResolveReferences();
+            EditorUtility.SetDirty(root);
         }
     }
 
-    private static AnimationClip LoadClip(string assetPath)
+    private static void EnsureDirectoryExists(string assetDirectory)
     {
-        return AssetDatabase.LoadAllAssetsAtPath(assetPath)
-            .OfType<AnimationClip>()
-            .FirstOrDefault(clip => clip != null && !clip.name.StartsWith("__"));
-    }
-
-    private static BlendTree CreateBlendTree(
-        AnimatorController controller,
-        string treeName,
-        ChildMotion[] children)
-    {
-        BlendTree tree = new BlendTree
+        if (!string.IsNullOrEmpty(assetDirectory) && !Directory.Exists(assetDirectory))
         {
-            name = treeName,
-            blendType = BlendTreeType.Simple1D,
-            blendParameter = SpeedParameter,
-            useAutomaticThresholds = false
-        };
-
-        AssetDatabase.AddObjectToAsset(tree, controller);
-
-        foreach (ChildMotion child in children)
-            tree.AddChild(child.motion, child.threshold);
-
-        EditorUtility.SetDirty(tree);
-        return tree;
-    }
-
-    private static void AddConditionTransition(
-        AnimatorState from,
-        AnimatorState to,
-        AnimatorConditionMode condition,
-        string parameter,
-        float duration)
-    {
-        AnimatorStateTransition transition = from.AddTransition(to);
-        transition.hasExitTime = false;
-        transition.hasFixedDuration = true;
-        transition.duration = duration;
-        transition.AddCondition(condition, 0f, parameter);
-    }
-
-    private static void AddExitTimeTransition(
-        AnimatorState from,
-        AnimatorState to,
-        float exitTime,
-        float duration)
-    {
-        AnimatorStateTransition transition = from.AddTransition(to);
-        transition.hasExitTime = true;
-        transition.exitTime = exitTime;
-        transition.hasFixedDuration = true;
-        transition.duration = duration;
+            Directory.CreateDirectory(assetDirectory);
+        }
     }
 }
 #endif

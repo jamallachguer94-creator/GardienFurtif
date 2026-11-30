@@ -1,146 +1,373 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Feeds the Ch32 Animator Controller with movement, crouch and captured parameters.
-/// Put this component on the Player root beside PlayerMovement.
-/// The Animator can live on the visual character child.
+/// Dedicated animation bridge between PlayerMovement and the Ch32 Humanoid Animator Controller.
+/// Validates Animator parameter hashes once on initialization, avoids per-frame allocations,
+/// enforces CharacterController-compatible root motion settings, and exposes public actions
+/// for Captured (Kneeling) and Hands Forward Gesture states.
 /// </summary>
 [DisallowMultipleComponent]
-[DefaultExecutionOrder(100)]
-public sealed class Ch32PlayerAnimationBridge : MonoBehaviour
+public class Ch32PlayerAnimationBridge : MonoBehaviour
 {
+    #region Parameter Name Constants
+
+    public const string ParamSpeed = "Speed";
+    public const string ParamRawSpeed = "RawSpeed";
+    public const string ParamMotionSpeed = "MotionSpeed";
+    public const string ParamIsMoving = "IsMoving";
+    public const string ParamIsSprinting = "IsSprinting";
+    public const string ParamIsCrouching = "IsCrouching";
+    public const string ParamIsGrounded = "IsGrounded";
+    public const string ParamIsCaptured = "IsCaptured";
+    public const string ParamTriggerCapture = "TriggerCapture";
+    public const string ParamTriggerRelease = "TriggerRelease";
+    public const string ParamTriggerGesture = "TriggerGesture";
+
+    #endregion
+
+    #region Inspector Fields
+
     [Header("References")]
-    [SerializeField] private PlayerMovement movement;
-    [SerializeField] private Animator animator;
+    [Tooltip("Target Animator for the Ch32 character model. Auto-resolved in children if unassigned.")]
+    [SerializeField] private Animator targetAnimator;
 
-    [Header("Animation smoothing")]
-    [SerializeField, Min(0f)] private float speedDampTime = 0.12f;
+    [Tooltip("Reference to PlayerMovement. Auto-resolved on this GameObject or parent if unassigned.")]
+    [SerializeField] private PlayerMovement playerMovement;
 
-    private static readonly int SpeedHash = Animator.StringToHash("Speed");
-    private static readonly int CrouchHash = Animator.StringToHash("IsCrouching");
-    private static readonly int CapturedHash = Animator.StringToHash("IsCaptured");
-    private static readonly int CaptureTriggerHash = Animator.StringToHash("Capture");
+    [Header("Animation Smoothing & Root Motion")]
+    [Tooltip("Damp time (seconds) applied to the Animator Speed float parameter for smooth Blend Tree transitions.")]
+    [SerializeField, Range(0f, 0.25f)] private float speedParameterDampTime = 0.07f;
 
-    private bool isCaptured;
+    [Tooltip("Forces Animator.applyRootMotion = false so CharacterController drives all movement accurately.")]
+    [SerializeField] private bool disableRootMotion = true;
 
-    private void Reset()
-    {
-        movement = GetComponent<PlayerMovement>();
-        animator = GetComponentInChildren<Animator>(true);
-    }
+    #endregion
+
+    #region Cached Parameter Hashes
+
+    private static readonly int HashSpeed = Animator.StringToHash(ParamSpeed);
+    private static readonly int HashRawSpeed = Animator.StringToHash(ParamRawSpeed);
+    private static readonly int HashMotionSpeed = Animator.StringToHash(ParamMotionSpeed);
+    private static readonly int HashIsMoving = Animator.StringToHash(ParamIsMoving);
+    private static readonly int HashIsSprinting = Animator.StringToHash(ParamIsSprinting);
+    private static readonly int HashIsCrouching = Animator.StringToHash(ParamIsCrouching);
+    private static readonly int HashIsGrounded = Animator.StringToHash(ParamIsGrounded);
+    private static readonly int HashIsCaptured = Animator.StringToHash(ParamIsCaptured);
+    private static readonly int HashTriggerCapture = Animator.StringToHash(ParamTriggerCapture);
+    private static readonly int HashTriggerRelease = Animator.StringToHash(ParamTriggerRelease);
+    private static readonly int HashTriggerGesture = Animator.StringToHash(ParamTriggerGesture);
+
+    #endregion
+
+    #region Private State
+
+    private readonly HashSet<int> _availableParameterHashes = new HashSet<int>();
+    private RuntimeAnimatorController _cachedController;
+    private bool _parametersValidated;
+    private bool _syncedThisFrame;
+
+    public Animator TargetAnimator => targetAnimator;
+    public bool IsReady => targetAnimator != null && targetAnimator.runtimeAnimatorController != null && _parametersValidated;
+
+    #endregion
+
+    #region Unity Lifecycle
 
     private void Awake()
     {
-        if (movement == null)
-            movement = GetComponent<PlayerMovement>();
-
-        if (animator == null)
-            animator = GetComponentInChildren<Animator>(true);
-
-        if (animator == null)
-        {
-            Debug.LogError(
-                "Ch32PlayerAnimationBridge could not find an Animator on this Player or its children.",
-                this);
-            enabled = false;
-            return;
-        }
-
-        if (movement == null)
-        {
-            movement = GetComponentInParent<PlayerMovement>();
-        }
-
-        animator.applyRootMotion = false;
-
-        if (movement == null)
-        {
-            Debug.LogWarning(
-                "Ch32PlayerAnimationBridge could not find PlayerMovement. " +
-                "Assign the Player root reference in the Inspector.",
-                this);
-        }
-
-        ValidateParameter("Speed", AnimatorControllerParameterType.Float);
-        ValidateParameter("IsCrouching", AnimatorControllerParameterType.Bool);
-        ValidateParameter("IsCaptured", AnimatorControllerParameterType.Bool);
-        ValidateParameter("Capture", AnimatorControllerParameterType.Trigger);
-
-        animator.SetBool(CapturedHash, isCaptured);
+        ResolveReferences();
+        ValidateAnimatorParameters();
     }
 
-    private void Update()
+    private void OnEnable()
     {
-        if (animator == null)
-            return;
+        ResolveReferences();
+        ValidateAnimatorParameters();
+    }
 
-        if (movement != null)
+    private void LateUpdate()
+    {
+        // Fallback synchronization if PlayerMovement did not push state this frame
+        if (!_syncedThisFrame && playerMovement != null)
         {
-            animator.SetFloat(
-                SpeedHash,
-                movement.AnimationSpeed,
-                speedDampTime,
-                Time.deltaTime);
-
-            animator.SetBool(CrouchHash, movement.IsCrouching);
+            SyncMovementState(
+                normalizedSpeed: playerMovement.NormalizedAnimationSpeed,
+                rawSpeed: playerMovement.CurrentSpeed,
+                isMoving: playerMovement.IsMoving,
+                isSprinting: playerMovement.IsSprinting,
+                isCrouching: playerMovement.IsCrouching,
+                isGrounded: playerMovement.IsGrounded,
+                isCaptured: playerMovement.IsCaptured
+            );
         }
 
-        animator.SetBool(CapturedHash, isCaptured);
+        _syncedThisFrame = false;
     }
 
     /// <summary>
-    /// Call SetCaptured(true) when the guard catches the player.
-    /// Call SetCaptured(false) only when gameplay allows the player to recover.
+    /// Intercepts root motion callbacks to guarantee Mixamo root motion never overrides CharacterController physics.
     /// </summary>
-    public void SetCaptured(bool captured)
+    private void OnAnimatorMove()
     {
-        if (isCaptured == captured)
-            return;
-
-        isCaptured = captured;
-
-        // Freeze player input/movement while the caught animation is playing.
-        // Re-enable movement only when gameplay explicitly releases the player.
-        if (movement != null)
-            movement.enabled = !isCaptured;
-
-        if (animator == null)
-            return;
-
-        animator.SetFloat(SpeedHash, 0f);
-        animator.SetBool(CapturedHash, isCaptured);
-
-        if (isCaptured)
-            animator.SetTrigger(CaptureTriggerHash);
-        else
-            animator.ResetTrigger(CaptureTriggerHash);
+        if (disableRootMotion && targetAnimator != null)
+        {
+            targetAnimator.applyRootMotion = false;
+        }
     }
 
-    private void ValidateParameter(
-        string parameterName,
-        AnimatorControllerParameterType expectedType)
+    #endregion
+
+    #region Initialization & Validation
+
+    public void ResolveReferences()
     {
-        if (animator == null || animator.runtimeAnimatorController == null)
-            return;
-
-        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        if (playerMovement == null)
         {
-            if (parameter.name != parameterName)
-                continue;
-
-            if (parameter.type != expectedType)
+            playerMovement = GetComponent<PlayerMovement>();
+            if (playerMovement == null)
             {
-                Debug.LogWarning(
-                    "Animator parameter '" + parameterName +
-                    "' has the wrong type. Expected " + expectedType + ".",
-                    this);
+                playerMovement = GetComponentInParent<PlayerMovement>();
             }
+        }
 
+        if (targetAnimator == null)
+        {
+            targetAnimator = GetComponent<Animator>();
+            if (targetAnimator == null)
+            {
+                targetAnimator = GetComponentInChildren<Animator>(true);
+            }
+        }
+
+        if (targetAnimator != null && disableRootMotion)
+        {
+            targetAnimator.applyRootMotion = false;
+            targetAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        }
+    }
+
+    public void ValidateAnimatorParameters()
+    {
+        _availableParameterHashes.Clear();
+        _parametersValidated = false;
+
+        if (targetAnimator == null || targetAnimator.runtimeAnimatorController == null)
+        {
             return;
         }
 
-        Debug.LogWarning(
-            "Animator Controller is missing parameter '" + parameterName + "'.",
-            this);
+        _cachedController = targetAnimator.runtimeAnimatorController;
+        AnimatorControllerParameter[] parameters = targetAnimator.parameters;
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            _availableParameterHashes.Add(parameters[i].nameHash);
+        }
+
+        _parametersValidated = true;
     }
+
+    private bool EnsureAnimatorValid()
+    {
+        if (targetAnimator == null)
+        {
+            ResolveReferences();
+            if (targetAnimator == null)
+            {
+                return false;
+            }
+        }
+
+        if (targetAnimator.runtimeAnimatorController == null)
+        {
+            return false;
+        }
+
+        if (!_parametersValidated || _cachedController != targetAnimator.runtimeAnimatorController)
+        {
+            ValidateAnimatorParameters();
+        }
+
+        return _parametersValidated;
+    }
+
+    private bool HasParameter(int hash)
+    {
+        return _availableParameterHashes.Contains(hash);
+    }
+
+    #endregion
+
+    #region Movement State Synchronization
+
+    /// <summary>
+    /// Updates all locomotion Animator parameters for the current frame.
+    /// Called directly by PlayerMovement.Update().
+    /// </summary>
+    public void SyncMovementState(
+        float normalizedSpeed,
+        float rawSpeed,
+        bool isMoving,
+        bool isSprinting,
+        bool isCrouching,
+        bool isGrounded,
+        bool isCaptured)
+    {
+        _syncedThisFrame = true;
+
+        if (!EnsureAnimatorValid())
+        {
+            return;
+        }
+
+        float deltaTime = Time.deltaTime;
+        float clampedNormalizedSpeed = isCaptured ? 0f : Mathf.Clamp01(normalizedSpeed);
+
+        if (HasParameter(HashSpeed))
+        {
+            if (speedParameterDampTime > 0.001f && deltaTime > 0f && !isCaptured)
+            {
+                targetAnimator.SetFloat(HashSpeed, clampedNormalizedSpeed, speedParameterDampTime, deltaTime);
+            }
+            else
+            {
+                targetAnimator.SetFloat(HashSpeed, clampedNormalizedSpeed);
+            }
+        }
+
+        if (HasParameter(HashRawSpeed))
+        {
+            targetAnimator.SetFloat(HashRawSpeed, isCaptured ? 0f : rawSpeed);
+        }
+
+        if (HasParameter(HashMotionSpeed))
+        {
+            targetAnimator.SetFloat(HashMotionSpeed, 1f);
+        }
+
+        if (HasParameter(HashIsMoving))
+        {
+            targetAnimator.SetBool(HashIsMoving, !isCaptured && isMoving);
+        }
+
+        if (HasParameter(HashIsSprinting))
+        {
+            targetAnimator.SetBool(HashIsSprinting, !isCaptured && isSprinting);
+        }
+
+        if (HasParameter(HashIsCrouching))
+        {
+            targetAnimator.SetBool(HashIsCrouching, !isCaptured && isCrouching);
+        }
+
+        if (HasParameter(HashIsGrounded))
+        {
+            targetAnimator.SetBool(HashIsGrounded, isGrounded);
+        }
+
+        if (HasParameter(HashIsCaptured))
+        {
+            targetAnimator.SetBool(HashIsCaptured, isCaptured);
+        }
+    }
+
+    #endregion
+
+    #region Public Actions (Capture, Release, Hands Forward Gesture)
+
+    /// <summary>
+    /// Triggers the Kneeling Down -> Kneeling Idle captured sequence.
+    /// </summary>
+    public void TriggerCaptureState()
+    {
+        if (!EnsureAnimatorValid())
+        {
+            return;
+        }
+
+        if (HasParameter(HashTriggerGesture))
+        {
+            targetAnimator.ResetTrigger(HashTriggerGesture);
+        }
+
+        if (HasParameter(HashTriggerRelease))
+        {
+            targetAnimator.ResetTrigger(HashTriggerRelease);
+        }
+
+        if (HasParameter(HashIsCaptured))
+        {
+            targetAnimator.SetBool(HashIsCaptured, true);
+        }
+
+        if (HasParameter(HashIsMoving))
+        {
+            targetAnimator.SetBool(HashIsMoving, false);
+        }
+
+        if (HasParameter(HashIsSprinting))
+        {
+            targetAnimator.SetBool(HashIsSprinting, false);
+        }
+
+        if (HasParameter(HashSpeed))
+        {
+            targetAnimator.SetFloat(HashSpeed, 0f);
+        }
+
+        if (HasParameter(HashTriggerCapture))
+        {
+            targetAnimator.SetTrigger(HashTriggerCapture);
+        }
+    }
+
+    /// <summary>
+    /// Exits the Kneeling Idle captured state and returns to normal locomotion.
+    /// </summary>
+    public void ReleaseCaptureState()
+    {
+        if (!EnsureAnimatorValid())
+        {
+            return;
+        }
+
+        if (HasParameter(HashTriggerCapture))
+        {
+            targetAnimator.ResetTrigger(HashTriggerCapture);
+        }
+
+        if (HasParameter(HashIsCaptured))
+        {
+            targetAnimator.SetBool(HashIsCaptured, false);
+        }
+
+        if (HasParameter(HashTriggerRelease))
+        {
+            targetAnimator.SetTrigger(HashTriggerRelease);
+        }
+    }
+
+    /// <summary>
+    /// Triggers the one-shot Hands Forward Gesture animation.
+    /// </summary>
+    public void TriggerHandsForwardGesture()
+    {
+        if (!EnsureAnimatorValid())
+        {
+            return;
+        }
+
+        if (HasParameter(HashIsCaptured) && targetAnimator.GetBool(HashIsCaptured))
+        {
+            return;
+        }
+
+        if (HasParameter(HashTriggerGesture))
+        {
+            targetAnimator.ResetTrigger(HashTriggerGesture);
+            targetAnimator.SetTrigger(HashTriggerGesture);
+        }
+    }
+
+    #endregion
 }
