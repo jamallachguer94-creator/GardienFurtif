@@ -284,11 +284,11 @@ public sealed class HouseDoorInteraction : MonoBehaviour
         if (mission != null && mission.IsPlayer(other))
             return true;
 
-        if (other.CompareTag("Player"))
+        CharacterController characterController = other.GetComponentInParent<CharacterController>();
+        if (characterController != null)
             return true;
 
-        CharacterController characterController = other.GetComponentInParent<CharacterController>();
-        if (characterController != null && characterController.CompareTag("Player"))
+        if (other.CompareTag("Player"))
             return true;
 
         Transform root = other.transform.root;
