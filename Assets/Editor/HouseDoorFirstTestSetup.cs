@@ -160,7 +160,7 @@ public static class HouseDoorFirstTestSetup
         HouseDoorInteraction interaction = Undo.AddComponent<HouseDoorInteraction>(interactionZone);
         // First test angle: +90 degrees around Y swings this +X-extending leaf toward world -Z.
         // Verify the swing direction in Play Mode before applying any setup to other doors.
-        interaction.Configure(doorRoot, doorBody, 90f, 180f);
+        interaction.Configure(doorRoot, doorBody, 90f, 180f, Vector3.forward);
 
         EditorUtility.SetDirty(interaction);
         EditorUtility.SetDirty(interactionZone);
