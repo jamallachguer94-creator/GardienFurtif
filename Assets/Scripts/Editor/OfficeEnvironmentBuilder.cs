@@ -455,6 +455,8 @@ namespace GardienFurtif.EditorTools
                 interactable.Configure(hinge, width, height, 90f, doorName, false);
             }
 
+            EditorUtility.SetDirty(interactable);
+
             Renderer renderer = leaf.GetComponent<Renderer>();
             if (renderer != null) renderer.sharedMaterial = doorMaterial;
             leaf.isStatic = false;
