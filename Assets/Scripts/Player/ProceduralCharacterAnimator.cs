@@ -136,20 +136,17 @@ public sealed class ProceduralCharacterAnimator : MonoBehaviour
         "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"
     };
 
-    // Automatically attaches to Player if not already attached
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void InstallOnPlayerAfterSceneLoad()
-    {
-        PlayerMovement player = UnityEngine.Object.FindFirstObjectByType<PlayerMovement>();
-        if (player == null) return;
-        if (player.GetComponent<ProceduralCharacterAnimator>() == null)
-        {
-            player.gameObject.AddComponent<ProceduralCharacterAnimator>();
-        }
-    }
-
+    // Procedural animation is not auto-installed.
+    // The project uses Ch32PlayerAnimationBridge + the connected Animator Controller.
+    // Keep this legacy component inert on players already using that animation system.
     private void Awake()
     {
+        if (GetComponent<Ch32PlayerAnimationBridge>() != null)
+        {
+            enabled = false;
+            return;
+        }
+
         movement = GetComponent<PlayerMovement>();
         InitializeAndCalibrateRig(logInspectionReportOnStart);
     }
