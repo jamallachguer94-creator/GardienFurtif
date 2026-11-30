@@ -64,10 +64,18 @@ public static class Ch32PlayerSceneConfigurator
             return;
         }
 
+        // Validate every parameter consumed by Ch32PlayerAnimationBridge.
+        // This prevents an older controller with only a partial parameter set
+        // from silently passing scene setup and leaving the model without locomotion.
         string[] expectedParameters =
         {
             Ch32PlayerAnimationBridge.ParamSpeed,
+            Ch32PlayerAnimationBridge.ParamRawSpeed,
+            Ch32PlayerAnimationBridge.ParamMotionSpeed,
+            Ch32PlayerAnimationBridge.ParamIsMoving,
+            Ch32PlayerAnimationBridge.ParamIsSprinting,
             Ch32PlayerAnimationBridge.ParamIsCrouching,
+            Ch32PlayerAnimationBridge.ParamIsGrounded,
             Ch32PlayerAnimationBridge.ParamIsCaptured,
             Ch32PlayerAnimationBridge.ParamTriggerCapture,
             Ch32PlayerAnimationBridge.ParamTriggerRelease,
@@ -136,9 +144,11 @@ public static class Ch32PlayerSceneConfigurator
         Undo.RecordObject(noiseEmitter, "Configure Ch32 Footstep Noise");
         Undo.RecordObject(cameraController, "Link Camera To Ch32 Player");
 
+        animator.enabled = true;
         animator.avatar = modelAvatar;
         animator.runtimeAnimatorController = connectedController;
         animator.applyRootMotion = false;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
         SerializedObject movementObject = new SerializedObject(movement);
         SerializedProperty cameraTransformProperty = movementObject.FindProperty("cameraTransform");
