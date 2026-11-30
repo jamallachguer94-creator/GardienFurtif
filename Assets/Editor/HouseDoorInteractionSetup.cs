@@ -16,7 +16,7 @@ public static class HouseDoorInteractionSetup
     private const string DoorsContainerName = "Doors";
     private const string GeneratedRootName = "HouseInteractiveDoors_Generated";
 
-    [MenuItem("Tools/Gardien Furtif/House/02 - Make House Doors Interactive")]
+    // Automatic setup disabled: use the manual workflow after restoring original doors.
     public static void MakeHouseDoorsInteractive()
     {
         GameObject buildingRoot = GameObject.Find(BuildingRootName);
