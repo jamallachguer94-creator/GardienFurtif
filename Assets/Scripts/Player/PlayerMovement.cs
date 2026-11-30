@@ -130,8 +130,8 @@ public class PlayerMovement : MonoBehaviour
     [Tooltip("Key used for crouching.")]
     [SerializeField] private KeyCode crouchKey = KeyCode.LeftControl;
 
-    [Tooltip("Optional shortcut key to test Hands Forward Gesture in-game (set to None to disable).")]
-    [SerializeField] private KeyCode gestureKey = KeyCode.G;
+    [Tooltip("Optional shortcut key to test Hands Forward Gesture in-game (disabled by default; assign a key only when testing).")]
+    [SerializeField] private KeyCode gestureKey = KeyCode.None;
 
     [Header("Special Actions")]
     [Tooltip("If false, movement input is temporarily suppressed while playing Hands Forward Gesture.")]
