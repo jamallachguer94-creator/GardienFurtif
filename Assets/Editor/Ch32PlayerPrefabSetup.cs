@@ -150,6 +150,10 @@ public static class Ch32PlayerPrefabSetup
             bridge.ResolveReferences();
             bridge.ValidateAnimatorParameters();
 
+            // Keep the existing guard-hearing / stealth-footstep system on the new player.
+            if (root.GetComponent<NoiseEmitter>() == null)
+                root.AddComponent<NoiseEmitter>();
+
             bool success;
             PrefabUtility.SaveAsPrefabAsset(root, OutputPrefabPath, out success);
             if (!success)
