@@ -13,8 +13,6 @@ public static class Ch32PlayerPrefabSetup
 {
     private const string ModelPath = "Assets/Prefabs/Characters/Player/Ch32_nonPBR.fbx";
     private const string ControllerPath =
-        "Assets/Prefabs/Characters/Player/AC_Ch32_Player_Connected.controller";
-    private const string FallbackControllerPath =
         "Assets/Prefabs/Characters/Animator/AC_Ch32_Player_Connected.controller";
     private const string OutputPrefabPath =
         "Assets/Prefabs/Characters/Player/Ch32_Player.prefab";
@@ -38,9 +36,6 @@ public static class Ch32PlayerPrefabSetup
 
         RuntimeAnimatorController controller =
             AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerPath);
-
-        if (controller == null)
-            controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(FallbackControllerPath);
 
         if (controller == null)
         {
@@ -139,27 +134,21 @@ public static class Ch32PlayerPrefabSetup
 
             PlayerMovement movement = root.AddComponent<PlayerMovement>();
             SerializedObject movementObject = new SerializedObject(movement);
-            SerializedProperty movementController = movementObject.FindProperty("controller");
-            if (movementController == null)
-                throw new System.InvalidOperationException(
-                    "Could not find the CharacterController reference in PlayerMovement.");
-
-            movementController.objectReferenceValue = characterController;
-            movementObject.ApplyModifiedPropertiesWithoutUndo();
+            SetFloat(movementObject, "standingHeight", TargetVisualHeight);
+            SetVector3(movementObject, "standingCenter", characterController.center);
+            SetFloat(movementObject, "capsuleRadius", ControllerRadius);
 
             Ch32PlayerAnimationBridge bridge = root.AddComponent<Ch32PlayerAnimationBridge>();
+            SetObjectReference(movementObject, "animationBridge", bridge);
+            movementObject.ApplyModifiedPropertiesWithoutUndo();
+
             SerializedObject bridgeObject = new SerializedObject(bridge);
-
-            SerializedProperty movementReference = bridgeObject.FindProperty("movement");
-            SerializedProperty animatorReference = bridgeObject.FindProperty("animator");
-
-            if (movementReference == null || animatorReference == null)
-                throw new System.InvalidOperationException(
-                    "Could not configure the Ch32 animation bridge references.");
-
-            movementReference.objectReferenceValue = movement;
-            animatorReference.objectReferenceValue = animator;
+            SetObjectReference(bridgeObject, "playerMovement", movement);
+            SetObjectReference(bridgeObject, "targetAnimator", animator);
             bridgeObject.ApplyModifiedPropertiesWithoutUndo();
+
+            bridge.ResolveReferences();
+            bridge.ValidateAnimatorParameters();
 
             bool success;
             PrefabUtility.SaveAsPrefabAsset(root, OutputPrefabPath, out success);
@@ -198,6 +187,33 @@ public static class Ch32PlayerPrefabSetup
             else if (visual != null)
                 Object.DestroyImmediate(visual);
         }
+    }
+
+    private static void SetObjectReference(SerializedObject serializedObject, string propertyName, UnityEngine.Object value)
+    {
+        SerializedProperty property = serializedObject.FindProperty(propertyName);
+        if (property == null)
+            throw new System.InvalidOperationException("Missing serialized field: " + propertyName);
+
+        property.objectReferenceValue = value;
+    }
+
+    private static void SetFloat(SerializedObject serializedObject, string propertyName, float value)
+    {
+        SerializedProperty property = serializedObject.FindProperty(propertyName);
+        if (property == null)
+            throw new System.InvalidOperationException("Missing serialized field: " + propertyName);
+
+        property.floatValue = value;
+    }
+
+    private static void SetVector3(SerializedObject serializedObject, string propertyName, Vector3 value)
+    {
+        SerializedProperty property = serializedObject.FindProperty(propertyName);
+        if (property == null)
+            throw new System.InvalidOperationException("Missing serialized field: " + propertyName);
+
+        property.vector3Value = value;
     }
 
     [MenuItem("Tools/Gardien Furtif/Player/04 - Link Main Camera To Selected Ch32 Player")]
