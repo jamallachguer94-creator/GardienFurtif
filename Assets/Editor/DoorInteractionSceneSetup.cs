@@ -196,7 +196,7 @@ public static class DoorInteractionSceneSetup
                 continue;
 
             Vector3 center = (leftJamb.position + rightJamb.position) * 0.5f;
-            center.y -= (leftJamb.lossyScale.y + rightJamb.lossyScale.y) * 0.5f;
+            center.y -= (leftJamb.lossyScale.y + rightJamb.lossyScale.y) * 0.25f;
             float width = Vector3.Distance(leftJamb.position, rightJamb.position) + 0.08f;
             float height = Mathf.Min(2.25f, Mathf.Min(leftJamb.lossyScale.y, rightJamb.lossyScale.y) - 0.08f);
 
@@ -244,7 +244,7 @@ public static class DoorInteractionSceneSetup
                 continue;
 
             Vector3 center = (southJamb.position + northJamb.position) * 0.5f;
-            center.y -= (southJamb.lossyScale.y + northJamb.lossyScale.y) * 0.5f;
+            center.y -= (southJamb.lossyScale.y + northJamb.lossyScale.y) * 0.25f;
             float width = Vector3.Distance(southJamb.position, northJamb.position) + 0.08f;
             float height = Mathf.Min(2.25f, Mathf.Min(southJamb.lossyScale.y, northJamb.lossyScale.y) - 0.08f);
 
