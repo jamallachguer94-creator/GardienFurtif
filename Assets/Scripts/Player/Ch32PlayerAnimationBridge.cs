@@ -99,9 +99,15 @@ public sealed class Ch32PlayerAnimationBridge : MonoBehaviour
 
         isCaptured = captured;
 
+        // Freeze player input/movement while the caught animation is playing.
+        // Re-enable movement only when gameplay explicitly releases the player.
+        if (movement != null)
+            movement.enabled = !isCaptured;
+
         if (animator == null)
             return;
 
+        animator.SetFloat(SpeedHash, 0f);
         animator.SetBool(CapturedHash, isCaptured);
 
         if (isCaptured)
