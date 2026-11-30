@@ -25,6 +25,7 @@ public static class HouseAllBuildingDoorsSetup
         public bool WidthAlongX;
         public bool HingeAtMinEdge;
         public float OpeningAngle;
+        public Vector3 LocalDoorNormal;
         public string ZoneName;
     }
 
@@ -212,23 +213,31 @@ public static class HouseAllBuildingDoorsSetup
         }
 
         bool hingeAtMinEdge = minDistance <= maxDistance;
+        Vector3 hingeLocal = bounds.center;
         Vector3 freeEdgeLocal = bounds.center;
         if (widthAlongX)
+        {
+            hingeLocal.x = hingeAtMinEdge ? bounds.min.x : bounds.max.x;
             freeEdgeLocal.x = hingeAtMinEdge ? bounds.max.x : bounds.min.x;
+        }
         else
+        {
+            hingeLocal.z = hingeAtMinEdge ? bounds.min.z : bounds.max.z;
             freeEdgeLocal.z = hingeAtMinEdge ? bounds.max.z : bounds.min.z;
+        }
 
+        Vector3 localDoorNormal = widthAlongX ? Vector3.forward : Vector3.right;
+        Vector3 hingeWorld = doorRoot.TransformPoint(hingeLocal);
         Vector3 freeEdgeWorld = doorRoot.TransformPoint(freeEdgeLocal);
-        Vector3 freeOffsetWorld = freeEdgeWorld - doorRoot.position;
+        Vector3 freeOffsetWorld = freeEdgeWorld - hingeWorld;
+        Vector3 doorNormalWorld = doorRoot.TransformDirection(localDoorNormal).normalized;
 
-        Vector3 candidatePlus = doorRoot.position +
-                                Quaternion.AngleAxis(90f, Vector3.up) * freeOffsetWorld;
-        Vector3 candidateMinus = doorRoot.position +
-                                 Quaternion.AngleAxis(-90f, Vector3.up) * freeOffsetWorld;
-
-        float plusDistance = HorizontalDistance(candidatePlus, buildingCenter);
-        float minusDistance = HorizontalDistance(candidateMinus, buildingCenter);
-        float openingAngle = plusDistance <= minusDistance ? 90f : -90f;
+        // Set the positive-side approach to swing toward that same side.
+        // The runtime mirrors this signed angle when the player approaches the opposite face.
+        float turnDirection = Vector3.Dot(
+            Vector3.Cross(Vector3.up, freeOffsetWorld),
+            doorNormalWorld);
+        float openingAngle = turnDirection >= 0f ? 90f : -90f;
 
         plan = new DoorPlan
         {
@@ -238,6 +247,7 @@ public static class HouseAllBuildingDoorsSetup
             WidthAlongX = widthAlongX,
             HingeAtMinEdge = hingeAtMinEdge,
             OpeningAngle = openingAngle,
+            LocalDoorNormal = localDoorNormal,
             ZoneName = ZonePrefix + SanitizeName(doorRoot.name)
         };
 
@@ -440,7 +450,7 @@ public static class HouseAllBuildingDoorsSetup
         triggerBody.interpolation = RigidbodyInterpolation.Interpolate;
 
         HouseDoorInteraction interaction = Undo.AddComponent<HouseDoorInteraction>(zone);
-        interaction.Configure(doorRoot, doorBody, plan.OpeningAngle, 180f);
+        interaction.Configure(doorRoot, doorBody, plan.OpeningAngle, 180f, plan.LocalDoorNormal);
 
         EditorUtility.SetDirty(interaction);
         EditorUtility.SetDirty(zone);
