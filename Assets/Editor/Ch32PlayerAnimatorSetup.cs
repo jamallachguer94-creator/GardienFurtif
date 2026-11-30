@@ -14,7 +14,7 @@ public static class Ch32PlayerAnimatorSetup
 {
     public const string AnimationFolder = "Assets/Prefabs/Characters/animation";
     public const string ControllerPath = "Assets/Prefabs/Characters/Animator/AC_Ch32_Player_Connected.controller";
-    public const string CharacterModelFbxPath = "Assets/Prefabs/Characters/Ch32_nonPBR.fbx";
+    public const string CharacterModelFbxPath = "Assets/Prefabs/Characters/Player/Ch32_nonPBR.fbx";
     public const string PlayerPrefabPath = "Assets/Prefabs/Characters/Player/Ch32_Player.prefab";
 
     // The 10 required animation FBX files
@@ -29,12 +29,20 @@ public static class Ch32PlayerAnimatorSetup
     private const string FbxKneelingIdle = "Kneeling Idle.fbx";
     private const string FbxHandsForwardGesture = "Hands Forward Gesture.fbx";
 
-    [MenuItem("Tools/Gardien Furtif/Rebuild Ch32 Animator Controller (All 10 Animations)", priority = 10)]
+    [MenuItem("Tools/Gardien Furtif/Player/01 - Build Connected Ch32 Animator", priority = 10)]
     public static void BuildOrUpdateAnimatorController()
     {
         EnsureDirectoryExists(Path.GetDirectoryName(ControllerPath));
 
         Avatar ch32Avatar = ResolveCh32Avatar();
+        if (ch32Avatar == null || !ch32Avatar.isHuman)
+        {
+            const string message = "Could not find a valid Humanoid Avatar in " + CharacterModelFbxPath +
+                                   ". Check Ch32_nonPBR.fbx > Rig > Animation Type = Humanoid.";
+            Debug.LogError("[Ch32PlayerAnimatorSetup] " + message);
+            EditorUtility.DisplayDialog("Ch32 Animator Setup", message, "OK");
+            return;
+        }
 
         // 1. Load and validate all 10 AnimationClips from their FBX containers
         AnimationClip clipBreathingIdle = LoadAndConfigureClip(FbxBreathingIdle, shouldLoop: true, ch32Avatar);
@@ -50,6 +58,26 @@ public static class Ch32PlayerAnimatorSetup
         AnimationClip clipKneelingIdle = LoadAndConfigureClip(FbxKneelingIdle, shouldLoop: true, ch32Avatar);
 
         AnimationClip clipHandsForwardGesture = LoadAndConfigureClip(FbxHandsForwardGesture, shouldLoop: false, ch32Avatar);
+
+        AnimationClip[] requiredClips =
+        {
+            clipBreathingIdle, clipWalking, clipRunning,
+            clipCrouching, clipCrouchingIdle, clipCrouchedWalking, clipCrouchToStand,
+            clipKneelingDown, clipKneelingIdle, clipHandsForwardGesture
+        };
+
+        for (int i = 0; i < requiredClips.Length; i++)
+        {
+            if (requiredClips[i] == null)
+            {
+                const string message = "One or more required Ch32 animation clips could not be loaded. " +
+                                       "Check the 10 FBX files in " + AnimationFolder +
+                                       ". The existing Animator Controller was not changed.";
+                Debug.LogError("[Ch32PlayerAnimatorSetup] " + message);
+                EditorUtility.DisplayDialog("Ch32 Animator Setup", message, "OK");
+                return;
+            }
+        }
 
         // 2. Load existing controller to preserve GUID, or create if missing
         AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
@@ -114,7 +142,6 @@ public static class Ch32PlayerAnimatorSetup
         crouchTree.useAutomaticThresholds = false;
         crouchTree.AddChild(clipCrouchingIdle, 0.0f);
         crouchTree.AddChild(clipCrouchedWalking, 0.5f);
-        crouchTree.AddChild(clipCrouchedWalking, 1.0f);
 
         AnimatorState stateCrouchExit = rootSm.AddState("Crouch To Stand", new Vector3(580f, 220f, 0f));
         stateCrouchExit.motion = clipCrouchToStand;
@@ -315,20 +342,26 @@ public static class Ch32PlayerAnimatorSetup
 
     private static Avatar ResolveCh32Avatar()
     {
-        Avatar avatar = AssetDatabase.LoadAssetAtPath<Avatar>(CharacterModelFbxPath);
-        if (avatar != null)
+        UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(CharacterModelFbxPath);
+        for (int i = 0; i < assets.Length; i++)
         {
-            return avatar;
+            if (assets[i] is Avatar avatar && avatar.isHuman)
+            {
+                return avatar;
+            }
         }
 
         string[] guids = AssetDatabase.FindAssets("Ch32_nonPBR t:Model");
         for (int i = 0; i < guids.Length; i++)
         {
             string path = AssetDatabase.GUIDToAssetPath(guids[i]);
-            avatar = AssetDatabase.LoadAssetAtPath<Avatar>(path);
-            if (avatar != null)
+            assets = AssetDatabase.LoadAllAssetsAtPath(path);
+            for (int j = 0; j < assets.Length; j++)
             {
-                return avatar;
+                if (assets[j] is Avatar avatar && avatar.isHuman)
+                {
+                    return avatar;
+                }
             }
         }
 
@@ -352,56 +385,81 @@ public static class Ch32PlayerAnimatorSetup
             }
         }
 
-        ModelImporter importer = AssetImporter.GetAtPath(fullPath) as ModelImporter;
-        if (importer != null)
+        if (string.IsNullOrEmpty(fullPath) || !File.Exists(fullPath))
         {
-            bool importerChanged = false;
+            Debug.LogError($"[Ch32PlayerAnimatorSetup] Animation FBX not found: {fbxFileName}");
+            return null;
+        }
 
-            if (importer.animationType != ModelImporterAnimationType.Human)
+        ModelImporter importer = AssetImporter.GetAtPath(fullPath) as ModelImporter;
+        if (importer == null)
+        {
+            Debug.LogError($"[Ch32PlayerAnimatorSetup] No ModelImporter found for '{fullPath}'.");
+            return null;
+        }
+
+        bool importerChanged = false;
+
+        if (importer.animationType != ModelImporterAnimationType.Human)
+        {
+            importer.animationType = ModelImporterAnimationType.Human;
+            importerChanged = true;
+        }
+
+        if (referenceAvatar != null)
+        {
+            if (importer.avatarSetup != ModelImporterAvatarSetup.CopyFromOther)
             {
-                importer.animationType = ModelImporterAnimationType.Human;
+                importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
                 importerChanged = true;
             }
 
-            if (referenceAvatar != null && importer.sourceAvatar != referenceAvatar)
+            if (importer.sourceAvatar != referenceAvatar)
             {
                 importer.sourceAvatar = referenceAvatar;
                 importerChanged = true;
             }
+        }
 
-            ModelImporterClipAnimation[] clipAnimations = importer.clipAnimations;
-            if (clipAnimations == null || clipAnimations.Length == 0)
+        ModelImporterClipAnimation[] clipAnimations = importer.clipAnimations;
+        if (clipAnimations == null || clipAnimations.Length == 0)
+        {
+            clipAnimations = importer.defaultClipAnimations;
+        }
+
+        if (clipAnimations == null || clipAnimations.Length == 0)
+        {
+            Debug.LogError($"[Ch32PlayerAnimatorSetup] No clip definitions found in '{fullPath}'.");
+            return null;
+        }
+
+        for (int i = 0; i < clipAnimations.Length; i++)
+        {
+            if (clipAnimations[i].loopTime != shouldLoop ||
+                clipAnimations[i].loopPose != shouldLoop ||
+                !clipAnimations[i].lockRootHeightY ||
+                !clipAnimations[i].lockRootRotation ||
+                clipAnimations[i].lockRootPositionXZ ||
+                !clipAnimations[i].keepOriginalOrientation ||
+                !clipAnimations[i].keepOriginalPositionY ||
+                !clipAnimations[i].keepOriginalPositionXZ)
             {
-                clipAnimations = importer.defaultClipAnimations;
+                clipAnimations[i].loopTime = shouldLoop;
+                clipAnimations[i].loopPose = shouldLoop;
+                clipAnimations[i].lockRootRotation = true;
+                clipAnimations[i].lockRootHeightY = true;
+                clipAnimations[i].lockRootPositionXZ = false;
+                clipAnimations[i].keepOriginalOrientation = true;
+                clipAnimations[i].keepOriginalPositionY = true;
+                clipAnimations[i].keepOriginalPositionXZ = true;
+                importerChanged = true;
             }
+        }
 
-            if (clipAnimations != null && clipAnimations.Length > 0)
-            {
-                for (int i = 0; i < clipAnimations.Length; i++)
-                {
-                    if (clipAnimations[i].loopTime != shouldLoop ||
-                        !clipAnimations[i].lockRootHeightY ||
-                        !clipAnimations[i].lockRootRotation ||
-                        !clipAnimations[i].keepOriginalPositionY)
-                    {
-                        clipAnimations[i].loopTime = shouldLoop;
-                        clipAnimations[i].loopPose = shouldLoop;
-                        clipAnimations[i].lockRootRotation = true;
-                        clipAnimations[i].lockRootHeightY = true;
-                        clipAnimations[i].lockRootPositionXZ = false;
-                        clipAnimations[i].keepOriginalOrientation = true;
-                        clipAnimations[i].keepOriginalPositionY = true;
-                        clipAnimations[i].keepOriginalPositionXZ = true;
-                        importerChanged = true;
-                    }
-                }
-
-                if (importerChanged)
-                {
-                    importer.clipAnimations = clipAnimations;
-                    importer.SaveAndReimport();
-                }
-            }
+        if (importerChanged)
+        {
+            importer.clipAnimations = clipAnimations;
+            importer.SaveAndReimport();
         }
 
         UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(fullPath);
@@ -442,12 +500,12 @@ public static class Ch32PlayerAnimatorSetup
                 cc = root.AddComponent<CharacterController>();
             }
 
-            cc.height = 1.80f;
-            cc.center = new Vector3(0f, 0.90f, 0f);
-            cc.radius = 0.30f;
+            cc.height = 1.75f;
+            cc.center = new Vector3(0f, 0.875f, 0f);
+            cc.radius = 0.26f;
             cc.stepOffset = 0.30f;
             cc.slopeLimit = 45f;
-            cc.skinWidth = 0.03f;
+            cc.skinWidth = 0.06f;
 
             PlayerMovement movement = root.GetComponent<PlayerMovement>();
             if (movement == null)
@@ -473,9 +531,61 @@ public static class Ch32PlayerAnimatorSetup
                 }
             }
 
+            SerializedObject movementObject = new SerializedObject(movement);
+            SetObjectReference(movementObject, "animationBridge", bridge);
+            SetFloat(movementObject, "standingHeight", cc.height);
+            SetVector3(movementObject, "standingCenter", cc.center);
+            SetFloat(movementObject, "capsuleRadius", cc.radius);
+            movementObject.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject bridgeObject = new SerializedObject(bridge);
+            SetObjectReference(bridgeObject, "playerMovement", movement);
+            SetObjectReference(bridgeObject, "targetAnimator", animator);
+            bridgeObject.ApplyModifiedPropertiesWithoutUndo();
+
             bridge.ResolveReferences();
+            bridge.ValidateAnimatorParameters();
+
+            EditorUtility.SetDirty(movement);
+            EditorUtility.SetDirty(bridge);
             EditorUtility.SetDirty(root);
         }
+    }
+
+    private static void SetObjectReference(SerializedObject serializedObject, string propertyName, UnityEngine.Object value)
+    {
+        SerializedProperty property = serializedObject.FindProperty(propertyName);
+        if (property == null)
+        {
+            Debug.LogWarning("[Ch32PlayerAnimatorSetup] Serialized field not found: " + propertyName);
+            return;
+        }
+
+        property.objectReferenceValue = value;
+    }
+
+    private static void SetFloat(SerializedObject serializedObject, string propertyName, float value)
+    {
+        SerializedProperty property = serializedObject.FindProperty(propertyName);
+        if (property == null)
+        {
+            Debug.LogWarning("[Ch32PlayerAnimatorSetup] Serialized field not found: " + propertyName);
+            return;
+        }
+
+        property.floatValue = value;
+    }
+
+    private static void SetVector3(SerializedObject serializedObject, string propertyName, Vector3 value)
+    {
+        SerializedProperty property = serializedObject.FindProperty(propertyName);
+        if (property == null)
+        {
+            Debug.LogWarning("[Ch32PlayerAnimatorSetup] Serialized field not found: " + propertyName);
+            return;
+        }
+
+        property.vector3Value = value;
     }
 
     private static void EnsureDirectoryExists(string assetDirectory)
