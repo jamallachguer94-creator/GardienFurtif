@@ -57,8 +57,8 @@ public static class NegativeScaleBoxColliderRepair
         for (int i = 0; i < colliders.Length; i++)
         {
             BoxCollider box = colliders[i];
-            if (box == null || !HasNegativeScaleInHierarchy(box.transform) ||
-                !HasNegativeSize(box.size))
+            if (box == null ||
+                (!HasNegativeScaleInHierarchy(box.transform) && !HasNegativeSize(box.size)))
                 continue;
 
             string proxyName = ProxyPrefix + i.ToString("D3");
