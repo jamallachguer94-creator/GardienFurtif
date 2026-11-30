@@ -143,6 +143,11 @@ MonoBehaviour:
   sprintingInterval: 0.32
   crouchingInterval: 0.72
   minimumMovementSpeed: 0.15
+  footstepClip: {fileID: 0}
+  footstepAudioSource: {fileID: 0}
+  walkingVolume: 0.38
+  sprintingVolume: 0.52
+  crouchingVolume: 0.14
 --- !u!1001 &1280353118851338497
 PrefabInstance:
   m_ObjectHideFlags: 0
