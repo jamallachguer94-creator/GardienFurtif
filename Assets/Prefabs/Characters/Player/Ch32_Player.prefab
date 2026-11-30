@@ -72,18 +72,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1f1620fd19bd3ff44b69dcd4ceceffca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  controller: {fileID: 3484932093435288377}
   cameraTransform: {fileID: 0}
-  walkSpeed: 3.2
-  sprintSpeed: 5.2
+  cameraController: {fileID: 0}
+  animationBridge: {fileID: 2744726034660472417}
+  walkSpeed: 2.8
+  sprintSpeed: 5.4
   crouchSpeed: 1.65
-  rotationSmoothTime: 0.12
-  crouchKey: 306
-  crouchingHeight: 1.2
-  crouchTransitionSpeed: 8
-  sprintKey: 304
+  acceleration: 18
+  deceleration: 24
+  turnBackAccelerationBoost: 1.65
+  airControlMultiplier: 0.45
+  rotationSmoothTime: 0.085
+  maxRotationSpeed: 720
+  alignRotationWithCameraInFirstPerson: 1
   gravity: -22
-  groundedGravity: -2
+  groundedStickVelocity: -3
+  terminalVelocity: -40
+  groundCheckDistance: 0.18
+  groundCheckRadiusScale: 0.9
+  environmentLayerMask: -1
+  holdToCrouch: 1
+  standingHeight: 1.75
+  standingCenter: {x: 0, y: 0.875, z: 0}
+  crouchingHeight: 1.1
+  crouchingCenter: {x: 0, y: 0.55, z: 0}
+  standingEyeHeight: 1.62
+  crouchingEyeHeight: 0.98
+  capsuleRadius: 0.26
+  crouchTransitionSpeed: 12
+  headroomClearanceBuffer: 0.06
+  sprintKey: 304
+  crouchKey: 306
+  allowMovementDuringGesture: 0
+  gestureMovementLockDuration: 1.75
 --- !u!114 &2744726034660472417
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -96,9 +117,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1c6f3d9e8b24710b5d4a2c7f609183e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ch32PlayerAnimationBridge
-  movement: {fileID: 618051626219210364}
-  animator: {fileID: 4660715205782809744}
-  speedDampTime: 0.12
+  targetAnimator: {fileID: 4660715205782809744}
+  playerMovement: {fileID: 618051626219210364}
+  speedParameterDampTime: 0.07
+  disableRootMotion: 1
 --- !u!1001 &1280353118851338497
 PrefabInstance:
   m_ObjectHideFlags: 0
