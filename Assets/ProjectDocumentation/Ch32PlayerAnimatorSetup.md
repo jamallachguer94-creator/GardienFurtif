@@ -62,6 +62,20 @@ This assigns the Humanoid Avatar and connected Animator Controller, links the mo
 The standing Blend Tree uses normalized speed: Idle = 0, Walk = 0.5, Run = 1.
 The crouch Blend Tree uses Crouch Idle = 0 and Crouched Walk = 0.5.
 
+## Door interaction
+
+The player can open and close normal hinged doors with the same interaction key used by mission objects (`E` by default). Approach a door until its interaction prompt appears, then press `E`. Press `E` again to close it. The moving leaf has a physical collider; the interaction zone is separate.
+
+For a scene that already contains `OfficeEnvironment_Generated`, run this one-time, non-destructive editor tool:
+
+`Tools > Gardien Furtif > Doors > 01 - Add Interaction To Existing Office Doors`
+
+It detects the existing horizontal and vertical door-frame posts and adds door leaves, hinges, colliders and interaction zones without rebuilding the office or replacing furniture, lights, cameras, or other scene objects. Save the scene with `Ctrl+S` after the tool finishes.
+
+New builds made with `OfficeEnvironmentBuilder` or `OfficeHeistLevelBuilder` create interactive doors automatically. Wide open archways remain open.
+
+The interaction uses the existing MissionManager prompt/closest-interactable system. When another mission object is closer, that object remains the primary interaction target.
+
 ## Footstep audio and guard hearing
 
 `NoiseEmitter` uses the same grounded movement cadence for the audible step and the gameplay noise event:
@@ -90,10 +104,19 @@ Trigger the gesture with:
 playerMovement.TriggerHandsForwardGesture();
 ```
 
+A gameplay script can also open or close a specific door:
+
+```csharp
+door.SetOpen(true);
+door.SetOpen(false);
+door.Toggle();
+```
+
 ## Notes
 
 - `PlayerMovement` handles input, movement, rotation, gravity and crouching.
 - `Ch32PlayerAnimationBridge` passes player state and speed to the Animator.
+- `DoorInteractable` controls the hinged door leaf, physical collider, proximity trigger and E-key interaction.
 - `NoiseEmitter` stays attached to Ch32 so audible footsteps and guard hearing/stealth noise continue to work.
 - Root motion is disabled; CharacterController moves the player.
 - The Editor tools must be run inside Unity. Updating GitHub files does not execute Unity import, compilation, or Play Mode tests.
