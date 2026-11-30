@@ -133,6 +133,7 @@ public static class Ch32PlayerSceneConfigurator
         Undo.RecordObject(characterController, "Configure Ch32 Character Controller");
         Undo.RecordObject(animator, "Configure Ch32 Animator");
         Undo.RecordObject(bridge, "Configure Ch32 Animation Bridge");
+        Undo.RecordObject(noiseEmitter, "Configure Ch32 Footstep Noise");
         Undo.RecordObject(cameraController, "Link Camera To Ch32 Player");
 
         animator.avatar = modelAvatar;
@@ -202,6 +203,7 @@ public static class Ch32PlayerSceneConfigurator
         PrefabUtility.RecordPrefabInstancePropertyModifications(animator);
         PrefabUtility.RecordPrefabInstancePropertyModifications(movement);
         PrefabUtility.RecordPrefabInstancePropertyModifications(bridge);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(noiseEmitter);
         PrefabUtility.RecordPrefabInstancePropertyModifications(cameraController);
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
@@ -209,6 +211,7 @@ public static class Ch32PlayerSceneConfigurator
         EditorUtility.SetDirty(animator);
         EditorUtility.SetDirty(movement);
         EditorUtility.SetDirty(bridge);
+        EditorUtility.SetDirty(noiseEmitter);
         EditorUtility.SetDirty(cameraController);
 
         EditorUtility.DisplayDialog(
