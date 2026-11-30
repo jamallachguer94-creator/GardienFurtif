@@ -67,3 +67,27 @@ Only call `SetCaptured(false)` when gameplay explicitly releases the player.
 - The guard AI must call `SetCaptured(true)` when its capture condition is met.
 - The crouch animation clip is played separately from the CharacterController's
   physical crouch resizing; visual alignment must be checked in Play Mode.
+
+## Configure the active scene Player
+
+After the Ch32 Player prefab has been added to the `Office_Heist` Hierarchy,
+run:
+
+`Tools > Gardien Furtif > Player > 05 - Configure Ch32 Player For WASD + Animations`
+
+This non-destructive scene setup:
+- Assigns the generated connected Animator Controller and the Ch32 Humanoid Avatar.
+- Repairs the PlayerMovement and Ch32 animation bridge references.
+- Links PlayerMovement and PlayerCameraController to Main Camera.
+- Disables the old root object named `Player` if it is active; it is not deleted.
+- Disables root motion so CharacterController movement and Animator pose playback stay separate.
+
+The Ch32 animation bridge reads `PlayerMovement.AnimationSpeed`, which reflects requested WASD movement speed. This avoids relying only on `CharacterController.velocity` when the character is pressed against a collider.
+
+After running the menu item, test in Play Mode:
+- WASD: Idle / Walk blend
+- W + Left Shift: Run
+- Left Ctrl: crouch
+- WASD + Left Ctrl: crouched walk
+
+This setup has to be run locally in the Unity Editor. A successful GitHub update alone does not confirm a successful Unity compile or Play Mode test.
