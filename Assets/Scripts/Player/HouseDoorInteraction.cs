@@ -2,8 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Runtime interaction zone for an original imported house door.
-/// The zone stays fixed while the referenced imported door rotates around its authored pivot.
+/// A fixed interaction zone for one original imported building door.
+/// The referenced door rotates around its authored pivot; this zone never moves.
+/// Only the nearest door in range responds to E.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class HouseDoorInteraction : MonoBehaviour
@@ -13,6 +14,9 @@ public sealed class HouseDoorInteraction : MonoBehaviour
     [SerializeField] private Rigidbody doorBody;
     [SerializeField] private float signedOpeningAngle = 90f;
     [SerializeField, Min(10f)] private float rotationSpeed = 180f;
+
+    private static readonly HashSet<HouseDoorInteraction> ActiveZones =
+        new HashSet<HouseDoorInteraction>();
 
     private readonly HashSet<Collider> playersInRange = new HashSet<Collider>();
     private Quaternion closedRotation;
@@ -28,6 +32,11 @@ public sealed class HouseDoorInteraction : MonoBehaviour
         doorBody = body;
         signedOpeningAngle = openingAngle;
         rotationSpeed = Mathf.Max(10f, speed);
+    }
+
+    private void OnEnable()
+    {
+        ActiveZones.Add(this);
     }
 
     private void Awake()
@@ -49,10 +58,48 @@ public sealed class HouseDoorInteraction : MonoBehaviour
 
     private void Update()
     {
-        // Read input in Update rather than OnTriggerStay so a short key press
-        // cannot be missed between physics ticks.
-        if (playersInRange.Count > 0 && Input.GetKeyDown(KeyCode.E))
+        // Resolve a single nearest door so adjacent interaction zones cannot
+        // open several doors from one key press.
+        if (playersInRange.Count == 0 || !Input.GetKeyDown(KeyCode.E))
+            return;
+
+        HouseDoorInteraction nearest = FindNearestAvailableDoor();
+        if (nearest == this)
             isOpen = !isOpen;
+    }
+
+    private HouseDoorInteraction FindNearestAvailableDoor()
+    {
+        HouseDoorInteraction nearest = null;
+        float bestDistance = float.PositiveInfinity;
+
+        foreach (HouseDoorInteraction zone in ActiveZones)
+        {
+            if (zone == null || zone.doorTransform == null || zone.playersInRange.Count == 0)
+                continue;
+
+            foreach (Collider playerCollider in zone.playersInRange)
+            {
+                if (playerCollider == null)
+                    continue;
+
+                Vector3 playerPosition = GetPlayerPosition(playerCollider);
+                float distance = (zone.transform.position - playerPosition).sqrMagnitude;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    nearest = zone;
+                }
+            }
+        }
+
+        return nearest;
+    }
+
+    private static Vector3 GetPlayerPosition(Collider playerCollider)
+    {
+        CharacterController controller = playerCollider.GetComponentInParent<CharacterController>();
+        return controller != null ? controller.transform.position : playerCollider.transform.root.position;
     }
 
     private void FixedUpdate()
@@ -93,7 +140,13 @@ public sealed class HouseDoorInteraction : MonoBehaviour
 
     private void OnDisable()
     {
+        ActiveZones.Remove(this);
         playersInRange.Clear();
+    }
+
+    private void OnDestroy()
+    {
+        ActiveZones.Remove(this);
     }
 
     private static bool IsPlayer(Collider other)
