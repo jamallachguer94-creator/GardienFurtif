@@ -12,7 +12,15 @@ The current integrated gameplay scene is:
 
 Open this scene in Unity and press **Play** to test the integrated gameplay.
 
-### Mission objectives
+## Video demonstrations
+
+The project demonstration videos are stored in the repository's root-level `Videos/` folder (outside Unity's `Assets` folder).
+
+- [Gameplay demonstration 1](Videos/Gardien-Furtif-Demo-1.mp4)
+- [Gameplay demonstration 2](Videos/Gardien-Furtif-Demo-2.mp4)
+- [Project cover image](Videos/Gardien-Furtif-Cover.png)
+
+## Mission objectives
 
 The current story-loot setup uses four original office props:
 
@@ -89,6 +97,7 @@ Before building an executable, add the intended gameplay scene to the Unity **Bu
 | `Assets/Scripts/AI/` | Guard AI, patrol routes, sensors, and guard interaction |
 | `Assets/Scripts/Editor/` | Unity Editor setup and helper tools |
 | `Assets/Audio/GuardFootsteps/` | Guard walking and running MP3 clips |
+| `Videos/` | Project demonstrations and cover image (kept outside Unity Assets) |
 
 ## Contributors
 

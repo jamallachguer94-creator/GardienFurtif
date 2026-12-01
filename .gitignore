@@ -1,4 +1,4 @@
-# Unity generated files
+# Unity-generated caches and local build output
 [Ll]ibrary/
 [Tt]emp/
 [Oo]bj/
@@ -6,24 +6,40 @@
 [Bb]uilds/
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+[Ee]xport[Oo]bj/
+sysinfo.txt
 
-# IDE files
+# IDE files and local workspace settings
 .vs/
 .vscode/
 .idea/
+.gradle/
 
-# Generated C# files
+# Generated C# project / solution files
 *.csproj
 *.sln
+*.slnx
+*.unityproj
 *.suo
 *.user
 *.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
 *.tmp
 *.log
 
 # Operating system
 .DS_Store
 Thumbs.db
+desktop.ini
+
 # Third-party Unity Asset Store packages (install separately from My Assets)
 /Assets/FreeOpenBuilding_1.1.2/
 /Assets/nappin/OfficeEssentialsPack/
