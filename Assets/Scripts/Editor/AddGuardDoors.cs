@@ -3,72 +3,48 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Select the "Doors" group, run the menu item: every door gets a GuardDoor controller.
+/// <summary>
+/// Select a Doors parent/group and run this command. A GuardDoor controller
+/// is added beside each existing project door component.
+/// </summary>
 public static class AddGuardDoors
 {
-    [MenuItem("Tools/Guard AI/Add Guard Doors To Selected Doors Group")]
+    [MenuItem("Tools/Guard AI/Add Guard Door Controllers To Selected Group")]
     private static void Run()
     {
-        int controllers = 0, pairs = 0, mechAdded = 0, skipped = 0;
+        int added = 0;
+        int alreadyPresent = 0;
 
         foreach (GameObject group in Selection.gameObjects)
         {
-            var doors = new List<Transform>();
-            foreach (Transform child in group.transform) doors.Add(child);
+            if (group == null)
+                continue;
 
-            foreach (Transform d in doors)
+            MonoBehaviour[] components = group.GetComponentsInChildren<MonoBehaviour>(true);
+            HashSet<GameObject> processed = new HashSet<GameObject>();
+
+            foreach (MonoBehaviour component in components)
             {
-                if (d.GetComponent<DoorMech>() == null)
+                if (!(component is IGuardOperableDoor))
+                    continue;
+
+                GameObject target = component.gameObject;
+                if (!processed.Add(target))
+                    continue;
+
+                if (target.GetComponent<GuardDoor>() != null)
                 {
-                    Undo.AddComponent<DoorMech>(d.gameObject);
-                    mechAdded++;
+                    alreadyPresent++;
+                    continue;
                 }
-                foreach (Transform t in d.GetComponentsInChildren<Transform>(true))
-                {
-                    StaticEditorFlags f = GameObjectUtility.GetStaticEditorFlags(t.gameObject);
-                    GameObjectUtility.SetStaticEditorFlags(t.gameObject, f & ~StaticEditorFlags.BatchingStatic);
-                }
+
+                Undo.AddComponent<GuardDoor>(target);
+                added++;
             }
 
-            var used = new HashSet<Transform>();
-            foreach (Transform d in doors)
-            {
-                if (used.Contains(d)) continue;
-                used.Add(d);
-                if (d.GetComponent<GuardDoor>() != null) { skipped++; continue; }
-
-                Transform partner = null;
-                if (d.name.StartsWith("DoorEntry_"))
-                {
-                    foreach (Transform o in doors)
-                    {
-                        if (o == d || used.Contains(o) || !o.name.StartsWith("DoorEntry_")) continue;
-                        Vector3 delta = o.position - d.position;
-                        if (Mathf.Abs(delta.y) < 1f && new Vector2(delta.x, delta.z).magnitude < 3f)
-                        {
-                            partner = o;
-                            break;
-                        }
-                    }
-                }
-
-                GuardDoor gd = Undo.AddComponent<GuardDoor>(d.gameObject);
-                var so = new SerializedObject(gd);
-                SerializedProperty leaves = so.FindProperty("leaves");
-                leaves.arraySize = partner != null ? 2 : 1;
-                leaves.GetArrayElementAtIndex(0).objectReferenceValue = d.GetComponent<DoorMech>();
-                if (partner != null)
-                {
-                    leaves.GetArrayElementAtIndex(1).objectReferenceValue = partner.GetComponent<DoorMech>();
-                    used.Add(partner);
-                    pairs++;
-                }
-                so.ApplyModifiedProperties();
-                controllers++;
-            }
+            EditorSceneManager.MarkSceneDirty(group.scene);
         }
 
-        EditorSceneManager.MarkAllScenesDirty();
-        Debug.Log($"[AddGuardDoors] controllers added: {controllers} (double doors: {pairs}), DoorMech added: {mechAdded}, already done: {skipped}");
+        Debug.Log("[AddGuardDoors] Added " + added + " controllers; already configured: " + alreadyPresent + ".");
     }
 }
