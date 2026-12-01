@@ -268,8 +268,8 @@ public class MissionGuideUI : MonoBehaviour
             "The main dossier is kept behind a locked door, and the house is heavily guarded. Stay out of sight and avoid making noise.",
             "First, search the house for the key. You will need it to reach the director's office.",
             "Once upstairs, secure the Open Book and the PC Case. Both are required for this mission.",
-            "Downstairs, you can also collect the Projector and the Trash Can. These two items are optional, so do not risk getting caught for them.",
-            "Find the main dossier, collect the two required items, and make your way to the exit.",
+            "You can also collect the Projector and the Water Dispenser. These two items are optional, so do not risk getting caught for them.",
+            "Secure the Open Book and the PC Case, then make your way to the exit.",
             "If a guard catches you, the mission will end. Stay alert. I will guide you from here. Good luck."
         };
 
