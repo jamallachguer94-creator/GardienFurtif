@@ -10,7 +10,7 @@ using UnityEngine.InputSystem;
 [DisallowMultipleComponent]
 [RequireComponent(typeof(BoxCollider))]
 [RequireComponent(typeof(Rigidbody))]
-public sealed class DoorInteractable : MonoBehaviour
+public sealed class DoorInteractable : MonoBehaviour, IGuardOperableDoor
 {
     [Header("Door")]
     [SerializeField] private Transform doorPivot;
