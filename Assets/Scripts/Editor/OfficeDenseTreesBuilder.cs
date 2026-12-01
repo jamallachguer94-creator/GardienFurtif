@@ -24,7 +24,7 @@ namespace GardienFurtif.EditorTools
         private const float FarRingSpacing = 4.5f;
         private const float EntranceClearHalfWidth = 6.0f;
 
-        private static readonly System.Random Randomizer = new System.Random(20261201);
+        private static System.Random Randomizer = new System.Random(20261201);
 
         [MenuItem("Gardien Furtif/Environment/Add Dense Trees Around Office")]
         public static void BuildDenseTrees()
