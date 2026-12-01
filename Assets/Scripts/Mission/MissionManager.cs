@@ -517,9 +517,7 @@ public class MissionManager : MonoBehaviour
 
     public static GameObject BuildOrUpdateMissionUICanvas(MissionManager manager)
     {
-        TMP_FontAsset font = TMP_Settings.defaultFontAsset;
-        if (font == null)
-            font = TMP_Settings.GetFontAsset();
+        TMP_FontAsset font = TMP_Settings.GetFontAsset();
 
         if (font == null)
             Debug.LogError("[MissionUI] TextMeshPro default font is missing. Import TMP Essential Resources from Window > TextMeshPro.");
