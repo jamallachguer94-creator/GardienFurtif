@@ -186,6 +186,10 @@ public static class Stage2RightRoomOfficeConversion
             new Vector3(cx + deskW * 0.31f, deskTop, deskZ - deskD * 0.08f), 0f, new Vector3(0.44f, 0.36f, 0.42f), deskTop,
             "printer", ref prefabCount, used);
 
+        Spawn(generated.transform, new[] { "PCCase", "PC Case" }, "Director_ComputerTower",
+            new Vector3(cx + deskW * 0.40f, floorY, deskZ - deskD * 0.30f), 0f, new Vector3(0.34f, 0.52f, 0.42f), floorY,
+            "small", ref prefabCount, used);
+
         Spawn(generated.transform, new[] { "BookPile4", "BookPile3", "BookPile2", "BookPile1" }, "Confidential_Documents",
             new Vector3(cx - deskW * 0.08f, deskTop, deskZ + deskD * 0.14f), 0f, new Vector3(0.38f, 0.24f, 0.30f), deskTop,
             "books", ref prefabCount, used);
@@ -211,8 +215,8 @@ public static class Stage2RightRoomOfficeConversion
 
         // Compact briefing area at the opposite end of the room.
         float meetingZ = cz - depth * 0.25f;
-        GameObject meetingTable = Spawn(generated.transform, new[] { "CoffeeTable" }, "Private_BriefingTable",
-            new Vector3(cx, floorY, meetingZ), 0f, new Vector3(1.10f, 0.48f, 0.72f), floorY,
+        GameObject meetingTable = Spawn(generated.transform, new[] { "Conference", "CoffeeTable" }, "Private_BriefingTable",
+            new Vector3(cx, floorY, meetingZ), 0f, new Vector3(1.55f, 0.78f, 0.88f), floorY,
             "table", ref prefabCount, used);
         float meetingTop = GetBounds(meetingTable).max.y;
 
