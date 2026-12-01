@@ -53,6 +53,11 @@ public sealed class GuardFootstepAudio : MonoBehaviour
 
         ResolvePlayer();
 
+        // Stop any currently playing step immediately when the guard is no
+        // longer within the player's same-floor 3 m hearing zone.
+        if (audioSource != null && audioSource.isPlaying && CalculateDistanceGain() <= 0.001f)
+            audioSource.Stop();
+
         if (agent == null || !agent.enabled || !agent.isOnNavMesh || agent.isStopped)
         {
             stepTimer = 0f;
