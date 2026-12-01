@@ -122,16 +122,16 @@ public static class MissionStoryLootSetup
         // helper. Other gameplay markers and all original office props are preserved.
         RemoveOldSampleLootPlaceholders(scene);
 
-        // The previous UI builder deliberately set this panel to alpha 0.
-        // Re-enable only the visual panel; do not block mouse/gameplay input.
+        // Keep the objective panel hidden entirely, while leaving its tracker
+        // component active for mission state, loot progress and interaction prompts.
         GameObject trackerPanel = FindSceneObject(scene, "ObjectiveTrackerPanel");
         if (trackerPanel != null)
         {
             CanvasGroup group = trackerPanel.GetComponent<CanvasGroup>();
             if (group == null)
                 group = Undo.AddComponent<CanvasGroup>(trackerPanel);
-            Undo.RecordObject(group, "Show Mission Objective Panel");
-            group.alpha = 1f;
+            Undo.RecordObject(group, "Hide Mission Objective Panel");
+            group.alpha = 0f;
             group.interactable = false;
             group.blocksRaycasts = false;
             trackerPanel.SetActive(true);
