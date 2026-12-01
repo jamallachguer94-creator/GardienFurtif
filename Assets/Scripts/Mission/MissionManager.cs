@@ -572,10 +572,10 @@ public class MissionManager : MonoBehaviour
 
         MissionObjectiveTracker tracker = trackerObj.AddComponent<MissionObjectiveTracker>();
 
-        // Keep the objective panel visible during gameplay. Interaction prompts still
-        // use the tracker component, while the panel itself does not block gameplay input.
+        // Keep the tracker component alive for mission state, loot progress and
+        // interaction prompts, but hide the large objectives panel during gameplay.
         CanvasGroup trackerVisualGroup = trackerObj.AddComponent<CanvasGroup>();
-        trackerVisualGroup.alpha = 1f;
+        trackerVisualGroup.alpha = 0f;
         trackerVisualGroup.interactable = false;
         trackerVisualGroup.blocksRaycasts = false;
 
