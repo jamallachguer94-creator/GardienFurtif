@@ -131,7 +131,7 @@ public static class StoryCollectiblesSetup
             }
         }
 
-        MissionManager manager = FindFirstObjectByType<MissionManager>();
+        MissionManager manager = UnityEngine.Object.FindFirstObjectByType<MissionManager>();
         if (manager != null)
         {
             Undo.RecordObject(manager, "Set story mission loot rules");
