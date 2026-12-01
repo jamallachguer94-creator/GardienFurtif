@@ -48,14 +48,15 @@ public static class Stage2RightRoomOfficeConversion
             return;
         }
 
-        if (!TryMeasureRoom(room, out Bounds bounds, out float floorY))
+        List<Transform> kitchenProps = FindKitchenProps(room);
+        if (kitchenProps.Count == 0 || !TryMeasureKitchen(room, out Bounds bounds, out float floorY))
         {
-            EditorUtility.DisplayDialog("Secret Office Preview",
-                "Could not measure the room from its existing furniture. Nothing was changed.", "OK");
+            EditorUtility.DisplayDialog("Kitchen Office Preview",
+                "No kitchen objects were found in Stage_2_rightRoom. Nothing was changed.", "OK");
             return;
         }
 
-        string[] keyAssets = { "Desk2", "OfficeChair", "PC", "DeskLight", "DeskPrinter", "Shelves", "BigDrawer", "CoffeeTable", "LoungeChair" };
+        string[] keyAssets = { "Desk2", "OfficeChair", "PC", "DeskLight", "DeskPrinter", "Shelves", "BigDrawer", "BookPile4" };
         List<string> found = new List<string>();
         List<string> missing = new List<string>();
         foreach (string asset in keyAssets)
@@ -64,15 +65,18 @@ public static class Stage2RightRoomOfficeConversion
             else missing.Add(asset);
         }
 
+        string selectedNames = string.Join(", ", kitchenProps.Select(p => p.name).Take(18));
         string message =
-            "Target: FOB_LOD > Props > Stage_2_rightRoom\n\n" +
-            $"Measured furnishing area: {bounds.size.x:0.00}m wide x {bounds.size.z:0.00}m deep\n" +
+            "Target area: kitchen objects only in Stage_2_rightRoom\n\n" +
+            $"Kitchen footprint: {bounds.size.x:0.00}m wide x {bounds.size.z:0.00}m deep\n" +
             $"Estimated floor height: {floorY:0.00}\n\n" +
-            "Office prefabs found: " + string.Join(", ", found) +
-            (missing.Count > 0 ? "\n\nFallback models will be made for: " + string.Join(", ", missing) : "") +
-            "\n\nOnly direct furniture objects inside Stage_2_rightRoom will be hidden. No walls, doors, windows, other rooms or player objects will be edited.";
+            "Objects to replace: " + selectedNames +
+            (kitchenProps.Count > 18 ? $", ... (+{kitchenProps.Count - 18} more)" : "") +
+            "\n\nOffice prefabs found: " + string.Join(", ", found) +
+            (missing.Count > 0 ? "\nFallback models will be used for: " + string.Join(", ", missing) : "") +
+            "\n\nBedroom, bathroom, lamps, radiators, doors, windows and all other rooms will remain unchanged. Nothing has been modified by Preview.";
 
-        EditorUtility.DisplayDialog("Secret Office Preview", message, "OK");
+        EditorUtility.DisplayDialog("Kitchen Office Preview", message, "OK");
         Selection.activeTransform = room;
         SceneView.FrameLastActiveSceneView();
     }
@@ -87,7 +91,7 @@ public static class Stage2RightRoomOfficeConversion
             return;
         }
 
-        if (!TryMeasureRoom(room, out Bounds bounds, out float floorY))
+        if (!TryMeasureKitchen(room, out Bounds bounds, out float floorY))
         {
             EditorUtility.DisplayDialog("Secret Office",
                 "Could not measure the selected room. Nothing was changed.", "OK");
@@ -101,45 +105,50 @@ public static class Stage2RightRoomOfficeConversion
             return;
         }
 
+        List<Transform> kitchenProps = FindKitchenProps(room);
+        if (kitchenProps.Count == 0)
+        {
+            EditorUtility.DisplayDialog("Secret Office",
+                "No kitchen objects were identified. Nothing was changed.", "OK");
+            return;
+        }
+
         bool hasBackup = room.Find(BackupMarkerName) != null;
         string confirmText = hasBackup
-            ? "Rebuild the generated office layout in Stage_2_rightRoom?"
-            : "Convert Stage_2_rightRoom into the secret director office?\n\nThe current furniture will be hidden, not deleted. You can restore it later.";
+            ? "Rebuild the secret office using the same kitchen-only area?"
+            : "Replace only the kitchen appliances, cupboards and dining furniture with the director office?\n\nThe bed, bathroom, lamps, radiators and all other rooms will remain as they are.";
 
-        if (!EditorUtility.DisplayDialog("Convert Stage_2_rightRoom", confirmText +
-            "\n\nThe building shell, other rooms, doors, windows, lights and player will remain untouched.",
-            "Convert", "Cancel"))
+        if (!EditorUtility.DisplayDialog("Convert Kitchen to Secret Office", confirmText +
+            "\n\nThe old kitchen objects will be kept under a hidden backup parent so they can be restored. No walls, doors, windows, player or other room objects will be changed.",
+            "Convert Kitchen", "Cancel"))
             return;
 
         Undo.IncrementCurrentGroup();
         int undoGroup = Undo.GetCurrentGroup();
-        Undo.SetCurrentGroupName("Convert Stage_2_rightRoom to Secret Director Office");
+        Undo.SetCurrentGroupName("Convert Kitchen to Secret Director Office");
 
         Transform previous = room.Find(GeneratedName);
         if (previous != null)
             Undo.DestroyObjectImmediate(previous.gameObject);
 
-        // On first conversion keep the original props under their exact transforms and simply deactivate them.
+        // Move only identified kitchen props below a backup marker and deactivate them.
+        // The original bedroom, bathroom and other props stay at their existing hierarchy paths.
         if (!hasBackup)
         {
             GameObject marker = new GameObject(BackupMarkerName);
-            Undo.RegisterCreatedObjectUndo(marker, "Create original furniture restore marker");
+            Undo.RegisterCreatedObjectUndo(marker, "Create kitchen furniture backup");
             marker.transform.SetParent(room, false);
+            marker.transform.localPosition = Vector3.zero;
+            marker.transform.localRotation = Quaternion.identity;
+            marker.transform.localScale = Vector3.one;
 
-            List<GameObject> originals = new List<GameObject>();
-            for (int i = 0; i < room.childCount; i++)
+            foreach (Transform kitchenProp in kitchenProps)
             {
-                Transform child = room.GetChild(i);
-                if (child.name == BackupMarkerName || child.name == GeneratedName)
-                    continue;
-                originals.Add(child.gameObject);
-            }
-
-            foreach (GameObject original in originals)
-            {
-                Undo.RecordObject(original, "Hide original room furniture");
-                original.SetActive(false);
-                EditorUtility.SetDirty(original);
+                if (kitchenProp == null) continue;
+                Undo.SetTransformParent(kitchenProp, marker.transform, "Store original kitchen prop");
+                Undo.RecordObject(kitchenProp.gameObject, "Hide original kitchen prop");
+                kitchenProp.gameObject.SetActive(false);
+                EditorUtility.SetDirty(kitchenProp.gameObject);
             }
         }
 
@@ -274,31 +283,35 @@ public static class Stage2RightRoomOfficeConversion
         }
 
         if (!EditorUtility.DisplayDialog("Restore Stage_2_rightRoom",
-            "Delete the generated office layout and re-enable the original furniture?", "Restore", "Cancel"))
+            "Remove the generated office and restore only the original kitchen objects?", "Restore", "Cancel"))
             return;
 
         Transform generated = room.Find(GeneratedName);
-        if (generated != null) Undo.DestroyObjectImmediate(generated.gameObject);
-
-        for (int i = 0; i < room.childCount; i++)
-        {
-            Transform child = room.GetChild(i);
-            if (child.name == BackupMarkerName) continue;
-            if (!child.gameObject.activeSelf)
-            {
-                Undo.RecordObject(child.gameObject, "Restore original room furniture");
-                child.gameObject.SetActive(true);
-                EditorUtility.SetDirty(child.gameObject);
-            }
-        }
+        if (generated != null)
+            Undo.DestroyObjectImmediate(generated.gameObject);
 
         Transform marker = room.Find(BackupMarkerName);
-        if (marker != null) Undo.DestroyObjectImmediate(marker.gameObject);
+        if (marker != null)
+        {
+            List<Transform> originals = new List<Transform>();
+            for (int i = 0; i < marker.childCount; i++)
+                originals.Add(marker.GetChild(i));
+
+            foreach (Transform original in originals)
+            {
+                if (original == null) continue;
+                Undo.SetTransformParent(original, room, "Restore original kitchen prop");
+                Undo.RecordObject(original.gameObject, "Reactivate original kitchen prop");
+                original.gameObject.SetActive(true);
+                EditorUtility.SetDirty(original.gameObject);
+            }
+            Undo.DestroyObjectImmediate(marker.gameObject);
+        }
 
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         Selection.activeTransform = room;
-        EditorUtility.DisplayDialog("Original Room Restored",
-            "Original Stage_2_rightRoom furniture has been re-enabled. The rest of the house was not changed.", "OK");
+        EditorUtility.DisplayDialog("Kitchen Restored",
+            "Original kitchen objects have been restored. The bedroom, bathroom and rest of the house were never changed.", "OK");
     }
 
     private static Transform FindTargetRoom()
@@ -318,17 +331,58 @@ public static class Stage2RightRoomOfficeConversion
         return best;
     }
 
-    private static bool TryMeasureRoom(Transform room, out Bounds bounds, out float floorY)
+    private static bool IsKitchenPropName(string objectName)
+    {
+        if (string.IsNullOrEmpty(objectName)) return false;
+
+        string name = objectName.Trim();
+        // Explicitly preserve all bathroom and bedroom fixtures.
+        if (name.IndexOf("Bathroom", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            name.IndexOf("BathRoom", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            name.IndexOf("Sink", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            name.IndexOf("Toilet", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            name.IndexOf("Bed", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            name.IndexOf("Lamp", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            name.IndexOf("Radiator", StringComparison.OrdinalIgnoreCase) >= 0)
+            return false;
+
+        return name == "Fridge_1" ||
+               name == "Oven_1" ||
+               name == "Chair_1" ||
+               name == "Table_1" ||
+               name == "Shelves_1" ||
+               name.StartsWith("Cabinet_", StringComparison.OrdinalIgnoreCase) ||
+               name.StartsWith("WoodPart", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static List<Transform> FindKitchenProps(Transform room)
+    {
+        List<Transform> result = new List<Transform>();
+        Transform backup = room.Find(BackupMarkerName);
+
+        Transform source = backup != null ? backup : room;
+        for (int i = 0; i < source.childCount; i++)
+        {
+            Transform child = source.GetChild(i);
+            if (child.name == GeneratedName || child.name == BackupMarkerName) continue;
+
+            if (IsKitchenPropName(child.name))
+                result.Add(child);
+        }
+        return result;
+    }
+
+    private static bool TryMeasureKitchen(Transform room, out Bounds bounds, out float floorY)
     {
         bounds = new Bounds();
         floorY = room.position.y;
         bool hasBounds = false;
         List<float> bottomHeights = new List<float>();
+        List<Transform> kitchenProps = FindKitchenProps(room);
 
-        for (int i = 0; i < room.childCount; i++)
+        foreach (Transform child in kitchenProps)
         {
-            Transform child = room.GetChild(i);
-            if (child.name == GeneratedName || child.name == BackupMarkerName) continue;
+            if (child == null) continue;
 
             Renderer[] renderers = child.GetComponentsInChildren<Renderer>(true);
             bool foundChild = false;
