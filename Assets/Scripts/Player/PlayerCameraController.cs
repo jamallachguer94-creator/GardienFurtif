@@ -33,6 +33,7 @@ public sealed class PlayerCameraController : MonoBehaviour
     private bool[] originalRendererStates;
 
     public bool IsFirstPerson => isFirstPerson;
+    public Transform Target => target;
 
     private void Awake()
     {
