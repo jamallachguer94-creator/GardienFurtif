@@ -183,6 +183,7 @@ public static class StoryCollectiblesSetup
         if (trigger == null)
             trigger = Undo.AddComponent<BoxCollider>(triggerObject);
 
+        Undo.RecordObject(trigger, "Configure story loot trigger");
         trigger.isTrigger = true;
         trigger.enabled = true;
         trigger.center = Vector3.zero;
@@ -211,6 +212,10 @@ public static class StoryCollectiblesSetup
         EditorUtility.SetDirty(collectible);
         EditorUtility.SetDirty(root);
 
+        if (PrefabUtility.IsPartOfPrefabInstance(trigger))
+            PrefabUtility.RecordPrefabInstancePropertyModifications(trigger);
+        if (PrefabUtility.IsPartOfPrefabInstance(collectible))
+            PrefabUtility.RecordPrefabInstancePropertyModifications(collectible);
         if (PrefabUtility.IsPartOfPrefabInstance(root))
             PrefabUtility.RecordPrefabInstancePropertyModifications(root);
     }
