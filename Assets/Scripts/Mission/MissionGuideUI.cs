@@ -1,22 +1,25 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Permanent Mission Guide Character UI inspired by Robbery Bob.
-/// Displays a character portrait, speech bubble, optional objective badge icon,
-/// smooth appearance animation, and typewriter dialogue effect.
+/// Story dialogue panel for Gardien Furtif.
+/// Displays the guide portrait at the lower-left, a wide speech box, and a Next arrow.
+/// The opening briefing is English-only, text-only, and advances one line at a time.
 /// </summary>
 public class MissionGuideUI : MonoBehaviour
 {
     [Header("Guide Character Visuals")]
     [SerializeField] private Sprite guidePortrait;
-    [SerializeField] private string guideName = "HANDLER // FOX";
+    [SerializeField] private string guideName = "MISSION CONTROL";
 
     [Header("Typewriter & Animation")]
     [SerializeField] private bool enableTypewriter = true;
-    [SerializeField, Range(15f, 120f)] private float charactersPerSecond = 52f;
-    [SerializeField] private float pulseDuration = 0.25f;
+    [SerializeField, Range(15f, 120f)] private float charactersPerSecond = 46f;
+    [SerializeField] private float pulseDuration = 0.20f;
+    [SerializeField, Min(1f)] private float eventMessageDuration = 4.5f;
+    [SerializeField] private bool pauseGameDuringOpeningBriefing = true;
 
     [Header("UI References (Auto-built if unassigned)")]
     [SerializeField] private RectTransform panelRoot;
@@ -25,26 +28,78 @@ public class MissionGuideUI : MonoBehaviour
     [SerializeField] private Text speakerNameText;
     [SerializeField] private Text messageText;
     [SerializeField] private Image contextIconImage;
+    [SerializeField] private Button nextButton;
+    [SerializeField] private Text nextButtonLabel;
 
     private Coroutine typewriterCoroutine;
     private Coroutine pulseCoroutine;
+    private Coroutine autoHideCoroutine;
     private string lastMessageKey = string.Empty;
+
+    private string[] activeDialogueLines;
+    private string currentFullMessage = string.Empty;
+    private int activeDialogueIndex;
+    private bool dialogueSequenceActive;
+    private bool isTyping;
+
+    private float previousTimeScale = 1f;
+    private CursorLockMode previousCursorLockState;
+    private bool previousCursorVisible;
 
     public Sprite GuidePortrait
     {
-        get => guidePortrait != null ? guidePortrait : MissionIconFactory.GetIcon(MissionIconFactory.IconKind.GuidePortrait);
+        get
+        {
+            if (guidePortrait != null) return guidePortrait;
+
+            Sprite resourcePortrait = Resources.Load<Sprite>("GuidePortrait");
+            return resourcePortrait != null
+                ? resourcePortrait
+                : MissionIconFactory.GetIcon(MissionIconFactory.IconKind.GuidePortrait);
+        }
         set
         {
             guidePortrait = value;
-            if (portraitImage != null) portraitImage.sprite = GuidePortrait;
+            if (portraitImage != null)
+            {
+                portraitImage.sprite = GuidePortrait;
+                portraitImage.preserveAspect = true;
+            }
         }
     }
+
+    public bool IsDialogueSequenceActive => dialogueSequenceActive;
 
     private void Awake()
     {
         EnsureUIReferences();
+
         if (portraitImage != null)
+        {
             portraitImage.sprite = GuidePortrait;
+            portraitImage.preserveAspect = true;
+        }
+
+        if (panelRoot != null)
+            panelRoot.gameObject.SetActive(false);
+    }
+
+    private void Update()
+    {
+        if (!dialogueSequenceActive) return;
+
+        if (Input.GetKeyDown(KeyCode.Space) ||
+            Input.GetKeyDown(KeyCode.Return) ||
+            Input.GetKeyDown(KeyCode.KeypadEnter))
+        {
+            AdvanceDialogue();
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (dialogueSequenceActive)
+            FinishDialogueSequence();
     }
 
     public void BindUIElements(
@@ -55,17 +110,43 @@ public class MissionGuideUI : MonoBehaviour
         Text message,
         Image contextIcon)
     {
+        BindUIElements(root, group, portrait, speaker, message, contextIcon, null, null);
+    }
+
+    public void BindUIElements(
+        RectTransform root,
+        CanvasGroup group,
+        Image portrait,
+        Text speaker,
+        Text message,
+        Image contextIcon,
+        Button continueButton,
+        Text continueButtonLabel)
+    {
         panelRoot = root;
         panelCanvasGroup = group;
         portraitImage = portrait;
         speakerNameText = speaker;
         messageText = message;
         contextIconImage = contextIcon;
+        nextButton = continueButton;
+        nextButtonLabel = continueButtonLabel;
 
         if (portraitImage != null)
+        {
             portraitImage.sprite = GuidePortrait;
+            portraitImage.preserveAspect = true;
+        }
+
         if (speakerNameText != null)
             speakerNameText.text = guideName;
+
+        if (nextButton != null)
+        {
+            nextButton.onClick.RemoveListener(AdvanceDialogue);
+            nextButton.onClick.AddListener(AdvanceDialogue);
+            nextButton.gameObject.SetActive(false);
+        }
     }
 
     private void EnsureUIReferences()
@@ -74,15 +155,21 @@ public class MissionGuideUI : MonoBehaviour
             panelRoot = GetComponent<RectTransform>();
         if (panelCanvasGroup == null)
             panelCanvasGroup = GetComponent<CanvasGroup>();
+
         if (portraitImage != null && portraitImage.sprite == null)
             portraitImage.sprite = GuidePortrait;
+
         if (speakerNameText != null)
             speakerNameText.text = guideName;
     }
 
+    /// <summary>
+    /// Shows a short gameplay message (for pickups, blocked exits, success and failure).
+    /// The opening story uses BeginDialogueSequence instead.
+    /// </summary>
     public void ShowGuideMessage(string message, Sprite objectiveIcon = null, string deduplicationKey = null)
     {
-        if (string.IsNullOrWhiteSpace(message)) return;
+        if (string.IsNullOrWhiteSpace(message) || dialogueSequenceActive) return;
 
         string key = string.IsNullOrEmpty(deduplicationKey) ? message : deduplicationKey;
         if (key == lastMessageKey)
@@ -91,24 +178,39 @@ public class MissionGuideUI : MonoBehaviour
         lastMessageKey = key;
         EnsureUIReferences();
 
-        if (portraitImage != null)
-            portraitImage.sprite = GuidePortrait;
-
-        if (contextIconImage != null)
+        if (autoHideCoroutine != null)
         {
-            if (objectiveIcon != null)
-            {
-                contextIconImage.gameObject.SetActive(true);
-                contextIconImage.sprite = objectiveIcon;
-            }
-            else
-            {
-                contextIconImage.gameObject.SetActive(false);
-            }
+            StopCoroutine(autoHideCoroutine);
+            autoHideCoroutine = null;
         }
 
         if (typewriterCoroutine != null)
+        {
             StopCoroutine(typewriterCoroutine);
+            typewriterCoroutine = null;
+        }
+
+        if (panelRoot != null)
+            panelRoot.gameObject.SetActive(true);
+
+        if (portraitImage != null)
+            portraitImage.sprite = GuidePortrait;
+
+        if (speakerNameText != null)
+            speakerNameText.text = guideName;
+
+        if (nextButton != null)
+            nextButton.gameObject.SetActive(false);
+
+        if (contextIconImage != null)
+        {
+            contextIconImage.gameObject.SetActive(objectiveIcon != null);
+            if (objectiveIcon != null)
+                contextIconImage.sprite = objectiveIcon;
+        }
+
+        currentFullMessage = message;
+        isTyping = false;
 
         if (enableTypewriter && isActiveAndEnabled && messageText != null)
             typewriterCoroutine = StartCoroutine(TypeMessageRoutine(message));
@@ -120,10 +222,154 @@ public class MissionGuideUI : MonoBehaviour
 
         if (isActiveAndEnabled && panelRoot != null)
             pulseCoroutine = StartCoroutine(AnimateBubblePulseRoutine());
+
+        if (isActiveAndEnabled)
+            autoHideCoroutine = StartCoroutine(AutoHideRoutine(eventMessageDuration));
+    }
+
+    public void ShowMissionStartDialogue()
+    {
+        string[] openingLines =
+        {
+            "Listen carefully. The owner of this house is the man who sent your brother to prison.",
+            "He is hiding evidence inside this house. If we recover it, we may be able to prove your brother's innocence.",
+            "This house is heavily guarded. Move quietly, stay out of sight, and avoid making noise.",
+            "Your first task is to search the house for the key. You will need it to access the upper floor.",
+            "Upstairs, recover the open book and the PC case. These are our priority items.",
+            "Downstairs, there are two optional items: the projector and the trash can. Collect them only if you can do so safely.",
+            "Once you have the main file and the required items, make your way to the exit. If a guard catches you, the mission is over.",
+            "Stay alert. I will guide you from here. Good luck."
+        };
+
+        BeginDialogueSequence(openingLines);
+    }
+
+    public void BeginDialogueSequence(string[] lines)
+    {
+        if (lines == null || lines.Length == 0) return;
+
+        EnsureUIReferences();
+
+        if (typewriterCoroutine != null) StopCoroutine(typewriterCoroutine);
+        if (pulseCoroutine != null) StopCoroutine(pulseCoroutine);
+        if (autoHideCoroutine != null) StopCoroutine(autoHideCoroutine);
+
+        activeDialogueLines = lines;
+        activeDialogueIndex = 0;
+        dialogueSequenceActive = true;
+        isTyping = false;
+        lastMessageKey = "OPENING_BRIEFING";
+
+        previousTimeScale = Time.timeScale;
+        previousCursorLockState = Cursor.lockState;
+        previousCursorVisible = Cursor.visible;
+
+        if (pauseGameDuringOpeningBriefing)
+            Time.timeScale = 0f;
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        if (panelRoot != null)
+            panelRoot.gameObject.SetActive(true);
+        if (panelCanvasGroup != null)
+            panelCanvasGroup.alpha = 1f;
+        if (portraitImage != null)
+            portraitImage.sprite = GuidePortrait;
+        if (speakerNameText != null)
+            speakerNameText.text = guideName;
+        if (contextIconImage != null)
+            contextIconImage.gameObject.SetActive(false);
+        if (nextButton != null)
+            nextButton.gameObject.SetActive(true);
+
+        ShowCurrentDialogueLine();
+    }
+
+    public void AdvanceDialogue()
+    {
+        if (!dialogueSequenceActive) return;
+
+        if (isTyping)
+        {
+            if (typewriterCoroutine != null)
+            {
+                StopCoroutine(typewriterCoroutine);
+                typewriterCoroutine = null;
+            }
+
+            if (messageText != null)
+                messageText.text = currentFullMessage;
+
+            isTyping = false;
+            return;
+        }
+
+        activeDialogueIndex++;
+        if (activeDialogueLines == null || activeDialogueIndex >= activeDialogueLines.Length)
+        {
+            FinishDialogueSequence();
+            return;
+        }
+
+        ShowCurrentDialogueLine();
+    }
+
+    private void ShowCurrentDialogueLine()
+    {
+        if (activeDialogueLines == null ||
+            activeDialogueIndex < 0 ||
+            activeDialogueIndex >= activeDialogueLines.Length)
+            return;
+
+        currentFullMessage = activeDialogueLines[activeDialogueIndex];
+
+        if (typewriterCoroutine != null)
+            StopCoroutine(typewriterCoroutine);
+
+        if (enableTypewriter && isActiveAndEnabled && messageText != null)
+            typewriterCoroutine = StartCoroutine(TypeMessageRoutine(currentFullMessage));
+        else if (messageText != null)
+        {
+            messageText.text = currentFullMessage;
+            isTyping = false;
+        }
+
+        if (pulseCoroutine != null)
+            StopCoroutine(pulseCoroutine);
+
+        if (isActiveAndEnabled && panelRoot != null)
+            pulseCoroutine = StartCoroutine(AnimateBubblePulseRoutine());
+    }
+
+    private void FinishDialogueSequence()
+    {
+        dialogueSequenceActive = false;
+        isTyping = false;
+        activeDialogueLines = null;
+
+        if (typewriterCoroutine != null)
+        {
+            StopCoroutine(typewriterCoroutine);
+            typewriterCoroutine = null;
+        }
+
+        if (nextButton != null)
+            nextButton.gameObject.SetActive(false);
+
+        if (panelRoot != null)
+            panelRoot.gameObject.SetActive(false);
+
+        if (pauseGameDuringOpeningBriefing)
+            Time.timeScale = previousTimeScale;
+
+        Cursor.lockState = previousCursorLockState;
+        Cursor.visible = previousCursorVisible;
     }
 
     private IEnumerator TypeMessageRoutine(string fullText)
     {
+        isTyping = true;
         messageText.text = string.Empty;
         float delay = 1f / Mathf.Max(10f, charactersPerSecond);
 
@@ -134,6 +380,18 @@ public class MissionGuideUI : MonoBehaviour
         }
 
         messageText.text = fullText;
+        isTyping = false;
+        typewriterCoroutine = null;
+    }
+
+    private IEnumerator AutoHideRoutine(float duration)
+    {
+        yield return new WaitForSecondsRealtime(Mathf.Max(1f, duration));
+
+        if (!dialogueSequenceActive && panelRoot != null)
+            panelRoot.gameObject.SetActive(false);
+
+        autoHideCoroutine = null;
     }
 
     private IEnumerator AnimateBubblePulseRoutine()
@@ -146,7 +404,7 @@ public class MissionGuideUI : MonoBehaviour
         {
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / pulseDuration);
-            float scale = 1f + Mathf.Sin(t * Mathf.PI) * 0.045f;
+            float scale = 1f + Mathf.Sin(t * Mathf.PI) * 0.025f;
             if (panelRoot != null)
                 panelRoot.localScale = new Vector3(scale, scale, 1f);
             yield return null;
@@ -156,18 +414,10 @@ public class MissionGuideUI : MonoBehaviour
             panelRoot.localScale = Vector3.one;
     }
 
-    public void ShowMissionStartDialogue()
-    {
-        ShowGuideMessage(
-            "Your mission: Find the main dossier. Search the office and collect valuable objects.",
-            MissionIconFactory.GetIcon(MissionIconFactory.IconKind.Dossier),
-            "MISSION_START");
-    }
-
     public void ShowNearDossierDialogue()
     {
         ShowGuideMessage(
-            "The important dossier is nearby. Collect it!",
+            "The main evidence file should be close. Search carefully.",
             MissionIconFactory.GetIcon(MissionIconFactory.IconKind.Dossier),
             "NEAR_DOSSIER");
     }
@@ -175,8 +425,8 @@ public class MissionGuideUI : MonoBehaviour
     public void ShowDossierCollectedDialogue(bool exitReadyNow)
     {
         string text = exitReadyNow
-            ? "Excellent! You got the main dossier. Now find the exit!"
-            : "Excellent! You got the main dossier. Collect the required loot to unlock the exit!";
+            ? "Excellent! You secured the main file. Now find the exit!"
+            : "Excellent! You secured the main file. Collect the required items before leaving!";
 
         ShowGuideMessage(
             text,
@@ -203,8 +453,8 @@ public class MissionGuideUI : MonoBehaviour
     public void ShowAllLootCollectedDialogue(bool hasDossier)
     {
         string msg = hasDossier
-            ? "Excellent! All valuable objects have been collected. Now get to the exit!"
-            : "Excellent! All valuable objects have been collected. Now grab the main dossier!";
+            ? "Excellent! All loot has been collected. Now get to the exit!"
+            : "Excellent! All loot has been collected. Now secure the main file!";
 
         ShowGuideMessage(
             msg,
