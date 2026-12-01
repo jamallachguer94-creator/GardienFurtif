@@ -102,21 +102,26 @@ public class WorldObjectiveMarker : MonoBehaviour
         BuildWorldCanvasIfNeeded();
         ApplyVisuals();
 
-        if (outerRingImage != null)
-            outerRingImage.gameObject.SetActive(false);
-        if (badgeBgImage != null)
-            badgeBgImage.gameObject.SetActive(false);
-        if (iconImage != null)
-            iconImage.gameObject.SetActive(false);
+        // Disable every marker graphic (ring, icon, badge and label background).
+        // The only visible element will be the title text itself.
+        if (worldCanvas != null)
+        {
+            Image[] markerImages = worldCanvas.GetComponentsInChildren<Image>(true);
+            foreach (Image markerImage in markerImages)
+                markerImage.enabled = false;
+        }
 
         if (titleText != null)
         {
-            titleText.fontSize = 17;
+            titleText.enabled = true;
+            titleText.fontSize = 18;
+            titleText.color = Color.white;
+            titleText.alignment = TextAnchor.MiddleCenter;
             RectTransform labelRect = titleText.transform.parent as RectTransform;
             if (labelRect != null)
             {
-                labelRect.sizeDelta = new Vector2(220f, 32f);
-                labelRect.anchoredPosition = new Vector2(0f, -5f);
+                labelRect.sizeDelta = new Vector2(240f, 34f);
+                labelRect.anchoredPosition = new Vector2(0f, 0f);
             }
         }
     }
