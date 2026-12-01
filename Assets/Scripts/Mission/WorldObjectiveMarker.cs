@@ -145,6 +145,25 @@ public class WorldObjectiveMarker : MonoBehaviour
         {
             canvasRect = worldCanvas.GetComponent<RectTransform>();
             canvasGroup = worldCanvas.GetComponent<CanvasGroup>();
+
+            // Reconnect to an already-authored marker prefab as well as markers
+            // created at runtime, so text-only mode can hide all icon graphics.
+            Transform ring = worldCanvas.transform.Find("PulseRing");
+            Transform badge = worldCanvas.transform.Find("BadgeBackground");
+            Transform label = worldCanvas.transform.Find("LabelPlate");
+
+            if (ring != null) outerRingImage = ring.GetComponent<Image>();
+            if (badge != null)
+            {
+                badgeBgImage = badge.GetComponent<Image>();
+                Transform icon = badge.Find("Icon");
+                if (icon != null) iconImage = icon.GetComponent<Image>();
+            }
+            if (label != null)
+            {
+                Transform title = label.Find("TitleText");
+                if (title != null) titleText = title.GetComponent<Text>();
+            }
             return;
         }
 
