@@ -750,8 +750,8 @@ public class MissionManager : MonoBehaviour
             new Color(0.10f, 0.11f, 0.13f, 1f));
         guideMsgTxt.rectTransform.offsetMin = new Vector2(28f, 48f);
         guideMsgTxt.rectTransform.offsetMax = new Vector2(-106f, -54f);
-        guideMsgTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
-        guideMsgTxt.verticalOverflow = VerticalWrapMode.Overflow;
+        guideMsgTxt.textWrappingMode = TextWrappingModes.Normal;
+        guideMsgTxt.overflowMode = TextOverflowModes.Overflow;
         guideMsgTxt.lineSpacing = 1.12f;
 
         Image contextBadgeImg = CreateUIIcon("ContextObjectiveIcon", bubbleRect,
@@ -1005,7 +1005,7 @@ public class MissionManager : MonoBehaviour
         txt.alignment = ConvertTextAlignment(anchor);
         txt.color = color;
         txt.raycastTarget = false;
-        txt.enableWordWrapping = true;
+        txt.textWrappingMode = TextWrappingModes.Normal;
         txt.overflowMode = TextOverflowModes.Overflow;
         txt.extraPadding = true;
         return txt;
