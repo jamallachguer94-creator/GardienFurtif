@@ -76,7 +76,7 @@ public static class MissionSetupEditor1
         MissionFilePickup pickup = dossier.GetComponent<MissionFilePickup>();
         if (pickup == null) pickup = Undo.AddComponent<MissionFilePickup>(dossier);
         pickup.interactKey = KeyCode.E;
-        pickup.prompt = "Appuyez sur E pour récupérer le dossier";
+        pickup.prompt = "Press E to collect the Main Dossier";
         pickup.visualRoot = visualRoot;
 
         GameObject exitObject = FindSceneObject(ExitZoneName);
