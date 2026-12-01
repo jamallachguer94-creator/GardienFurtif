@@ -7,7 +7,7 @@ using UnityEngine;
 /// Only the nearest door in range responds to E.
 /// </summary>
 [DisallowMultipleComponent]
-public sealed class HouseDoorInteraction : MonoBehaviour
+public sealed class HouseDoorInteraction : MonoBehaviour, IGuardOperableDoor
 {
     [Header("Door Target")]
     [SerializeField] private Transform doorTransform;
