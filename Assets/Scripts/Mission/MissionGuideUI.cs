@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -28,11 +29,11 @@ public class MissionGuideUI : MonoBehaviour
     [SerializeField] private RectTransform panelRoot;
     [SerializeField] private CanvasGroup panelCanvasGroup;
     [SerializeField] private Image portraitImage;
-    [SerializeField] private Text speakerNameText;
-    [SerializeField] private Text messageText;
+    [SerializeField] private TMP_Text speakerNameText;
+    [SerializeField] private TMP_Text messageText;
     [SerializeField] private Image contextIconImage;
     [SerializeField] private Button nextButton;
-    [SerializeField] private Text nextButtonLabel;
+    [SerializeField] private TMP_Text nextButtonLabel;
 
     private Coroutine typewriterCoroutine;
     private Coroutine pulseCoroutine;
@@ -138,8 +139,8 @@ public class MissionGuideUI : MonoBehaviour
         RectTransform root,
         CanvasGroup group,
         Image portrait,
-        Text speaker,
-        Text message,
+        TMP_Text speaker,
+        TMP_Text message,
         Image contextIcon)
     {
         BindUIElements(root, group, portrait, speaker, message, contextIcon, null, null);
@@ -149,11 +150,11 @@ public class MissionGuideUI : MonoBehaviour
         RectTransform root,
         CanvasGroup group,
         Image portrait,
-        Text speaker,
-        Text message,
+        TMP_Text speaker,
+        TMP_Text message,
         Image contextIcon,
         Button continueButton,
-        Text continueButtonLabel)
+        TMP_Text continueButtonLabel)
     {
         panelRoot = root;
         panelCanvasGroup = group;
