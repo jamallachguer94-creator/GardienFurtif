@@ -41,6 +41,7 @@ public class MissionGuideUI : MonoBehaviour
     private int activeDialogueIndex;
     private bool dialogueSequenceActive;
     private bool isTyping;
+    private Sprite runtimePortraitSprite;
 
     private float previousTimeScale = 1f;
     private CursorLockMode previousCursorLockState;
@@ -53,9 +54,26 @@ public class MissionGuideUI : MonoBehaviour
             if (guidePortrait != null) return guidePortrait;
 
             Sprite resourcePortrait = Resources.Load<Sprite>("GuidePortrait");
-            return resourcePortrait != null
-                ? resourcePortrait
-                : MissionIconFactory.GetIcon(MissionIconFactory.IconKind.GuidePortrait);
+            if (resourcePortrait != null)
+                return resourcePortrait;
+
+            // A regular Texture2D import is enough; no special Sprite importer setting is required.
+            Texture2D portraitTexture = Resources.Load<Texture2D>("GuidePortrait");
+            if (portraitTexture != null)
+            {
+                if (runtimePortraitSprite == null)
+                {
+                    runtimePortraitSprite = Sprite.Create(
+                        portraitTexture,
+                        new Rect(0f, 0f, portraitTexture.width, portraitTexture.height),
+                        new Vector2(0.5f, 0.05f),
+                        100f);
+                    runtimePortraitSprite.name = "GuidePortrait_RuntimeSprite";
+                }
+                return runtimePortraitSprite;
+            }
+
+            return MissionIconFactory.GetIcon(MissionIconFactory.IconKind.GuidePortrait);
         }
         set
         {
