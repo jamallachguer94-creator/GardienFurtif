@@ -236,14 +236,8 @@ public sealed class PlayerFlashlight : MonoBehaviour
             }
         }
 
-        if (flashlightRenderers != null)
-        {
-            for (int i = 0; i < flashlightRenderers.Length; i++)
-            {
-                if (flashlightRenderers[i] != null)
-                    flashlightRenderers[i].enabled = isOn || firstPerson;
-            }
-        }
+        // The torch model stays visible in both camera modes even when the beam is off.
+        SetFlashlightModelVisible(true);
     }
 
     private void AimFlashlight()
@@ -268,13 +262,16 @@ public sealed class PlayerFlashlight : MonoBehaviour
         if (beam != null)
             beam.enabled = isOn;
 
-        if (flashlightRenderers != null)
+        SetFlashlightModelVisible(true);
+    }
+
+    private void SetFlashlightModelVisible(bool visible)
+    {
+        if (flashlightRenderers == null) return;
+        for (int i = 0; i < flashlightRenderers.Length; i++)
         {
-            for (int i = 0; i < flashlightRenderers.Length; i++)
-            {
-                if (flashlightRenderers[i] != null)
-                    flashlightRenderers[i].enabled = isOn || currentlyFirstPerson;
-            }
+            if (flashlightRenderers[i] != null)
+                flashlightRenderers[i].enabled = visible;
         }
     }
 
