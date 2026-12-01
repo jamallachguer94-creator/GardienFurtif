@@ -331,44 +331,59 @@ public static class Stage2RightRoomOfficeConversion
         return best;
     }
 
-    private static bool IsKitchenPropName(string objectName)
+    private static bool IsKitchenAnchorName(string objectName)
     {
         if (string.IsNullOrEmpty(objectName)) return false;
-
-        string name = objectName.Trim();
-        // Explicitly preserve all bathroom and bedroom fixtures.
-        if (name.IndexOf("Bathroom", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            name.IndexOf("BathRoom", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            name.IndexOf("Sink", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            name.IndexOf("Toilet", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            name.IndexOf("Bed", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            name.IndexOf("Lamp", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            name.IndexOf("Radiator", StringComparison.OrdinalIgnoreCase) >= 0)
-            return false;
-
-        return name == "Fridge_1" ||
-               name == "Oven_1" ||
-               name == "Chair_1" ||
-               name == "Table_1" ||
-               name == "Shelves_1" ||
-               name.StartsWith("Cabinet_", StringComparison.OrdinalIgnoreCase) ||
-               name.StartsWith("WoodPart", StringComparison.OrdinalIgnoreCase);
+        return objectName == "Fridge_1" ||
+               objectName == "Oven_1" ||
+               objectName == "Table_1" ||
+               objectName == "Chair_1" ||
+               objectName == "Shelves_1";
     }
 
     private static List<Transform> FindKitchenProps(Transform room)
     {
         List<Transform> result = new List<Transform>();
-        Transform backup = room.Find(BackupMarkerName);
+        Transform source = room.Find(BackupMarkerName) ?? room;
 
-        Transform source = backup != null ? backup : room;
+        Transform fridge = null;
+        Transform oven = null;
         for (int i = 0; i < source.childCount; i++)
         {
             Transform child = source.GetChild(i);
-            if (child.name == GeneratedName || child.name == BackupMarkerName) continue;
+            if (child.name == "Fridge_1") fridge = child;
+            else if (child.name == "Oven_1") oven = child;
+        }
 
-            if (IsKitchenPropName(child.name))
+        // Use the refrigerator and oven as reliable anchors for the kitchen zone.
+        // If one is missing, the other is sufficient; never guess a whole-room conversion.
+        if (fridge == null && oven == null)
+            return result;
+
+        Vector3 kitchenCenter = fridge != null && oven != null
+            ? (fridge.position + oven.position) * 0.5f
+            : (fridge != null ? fridge.position : oven.position);
+
+        const float kitchenRadius = 4.6f;
+
+        for (int i = 0; i < source.childCount; i++)
+        {
+            Transform child = source.GetChild(i);
+            if (child == null || child.name == GeneratedName || child.name == BackupMarkerName)
+                continue;
+
+            bool anchor = IsKitchenAnchorName(child.name);
+            bool kitchenCabinet = child.name.StartsWith("Cabinet_", StringComparison.OrdinalIgnoreCase) &&
+                                  child.name.IndexOf("Bathroom", StringComparison.OrdinalIgnoreCase) < 0 &&
+                                  child.name.IndexOf("BathRoom", StringComparison.OrdinalIgnoreCase) < 0 &&
+                                  Vector3.Distance(new Vector3(child.position.x, kitchenCenter.y, child.position.z), kitchenCenter) <= kitchenRadius;
+            bool kitchenWoodPart = child.name.StartsWith("WoodPart", StringComparison.OrdinalIgnoreCase) &&
+                                   Vector3.Distance(new Vector3(child.position.x, kitchenCenter.y, child.position.z), kitchenCenter) <= kitchenRadius;
+
+            if (anchor || kitchenCabinet || kitchenWoodPart)
                 result.Add(child);
         }
+
         return result;
     }
 
