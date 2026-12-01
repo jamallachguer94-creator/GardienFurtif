@@ -80,8 +80,8 @@ public class MissionGuideUI : MonoBehaviour
             portraitImage.preserveAspect = true;
         }
 
-        if (panelRoot != null)
-            panelRoot.gameObject.SetActive(false);
+        // Keep this component active so its typewriter and button callbacks continue running.
+        SetPanelVisible(false, false);
     }
 
     private void Update()
@@ -190,8 +190,7 @@ public class MissionGuideUI : MonoBehaviour
             typewriterCoroutine = null;
         }
 
-        if (panelRoot != null)
-            panelRoot.gameObject.SetActive(true);
+        SetPanelVisible(true, false);
 
         if (portraitImage != null)
             portraitImage.sprite = GuidePortrait;
@@ -270,10 +269,7 @@ public class MissionGuideUI : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
-        if (panelRoot != null)
-            panelRoot.gameObject.SetActive(true);
-        if (panelCanvasGroup != null)
-            panelCanvasGroup.alpha = 1f;
+        SetPanelVisible(true, true);
         if (portraitImage != null)
             portraitImage.sprite = GuidePortrait;
         if (speakerNameText != null)
@@ -357,14 +353,26 @@ public class MissionGuideUI : MonoBehaviour
         if (nextButton != null)
             nextButton.gameObject.SetActive(false);
 
-        if (panelRoot != null)
-            panelRoot.gameObject.SetActive(false);
+        SetPanelVisible(false, false);
 
         if (pauseGameDuringOpeningBriefing)
             Time.timeScale = previousTimeScale;
 
         Cursor.lockState = previousCursorLockState;
         Cursor.visible = previousCursorVisible;
+    }
+
+    private void SetPanelVisible(bool visible, bool allowButtonInput)
+    {
+        if (panelRoot != null && !panelRoot.gameObject.activeSelf)
+            panelRoot.gameObject.SetActive(true);
+
+        if (panelCanvasGroup != null)
+        {
+            panelCanvasGroup.alpha = visible ? 1f : 0f;
+            panelCanvasGroup.interactable = visible && allowButtonInput;
+            panelCanvasGroup.blocksRaycasts = visible && allowButtonInput;
+        }
     }
 
     private IEnumerator TypeMessageRoutine(string fullText)
@@ -388,8 +396,8 @@ public class MissionGuideUI : MonoBehaviour
     {
         yield return new WaitForSecondsRealtime(Mathf.Max(1f, duration));
 
-        if (!dialogueSequenceActive && panelRoot != null)
-            panelRoot.gameObject.SetActive(false);
+        if (!dialogueSequenceActive)
+            SetPanelVisible(false, false);
 
         autoHideCoroutine = null;
     }
