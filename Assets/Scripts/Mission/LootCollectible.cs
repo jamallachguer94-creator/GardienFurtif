@@ -164,6 +164,7 @@ public class LootCollectible : MonoBehaviour
         customGuideCollectedMessage = collectedMessage;
         autoCreateWorldMarker = true;
         textOnlyWorldMarker = true;
+        markerOffset = new Vector3(0f, 0.35f, 0f);
         storyPickupDistance = 2.15f;
     }
 
