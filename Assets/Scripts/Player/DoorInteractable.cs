@@ -248,4 +248,13 @@ public sealed class DoorInteractable : MonoBehaviour
     {
         return mission != null ? mission.interactKey.ToString() : KeyCode.E.ToString();
     }
+
+    /// <summary>World-space hinge position used by the guard door adapter.</summary>
+    public Vector3 GuardDoorWorldPosition => doorPivot != null ? doorPivot.position : transform.position;
+
+    /// <summary>Allows a guard to open or close this door without simulating player input.</summary>
+    public void SetOpenFromGuard(bool open, Vector3 approachPosition)
+    {
+        SetOpen(open);
+    }
 }
