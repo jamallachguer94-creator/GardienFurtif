@@ -1,28 +1,49 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-// Keeps a door permanently closed. The pack's DoorMech is switched off so it cannot
-// open, close or snap the door to a default rotation. NavMesh agents still walk through.
+/// <summary>
+/// Optional helper for doors that must remain closed. Uses the project's
+/// supported door interface rather than the absent third-party DoorMech class.
+/// </summary>
 [DisallowMultipleComponent]
-public class KeepDoorClosed : MonoBehaviour
+public sealed class KeepDoorClosed : MonoBehaviour
 {
-    private Quaternion closedRotation;
+    private IGuardOperableDoor[] controlledDoors;
 
     private void Awake()
     {
-        closedRotation = transform.rotation;
-
-        DoorMech mech = GetComponent<DoorMech>();
-        if (mech != null)
-        {
-            mech.doorBool = false;
-            mech.CloseRotation = transform.eulerAngles;
-            mech.OpenRotation = transform.eulerAngles;
-            mech.enabled = false;
-        }
+        controlledDoors = FindDoorControllers();
+        ForceClosed();
     }
 
     private void LateUpdate()
     {
-        transform.rotation = closedRotation;
+        ForceClosed();
+    }
+
+    private IGuardOperableDoor[] FindDoorControllers()
+    {
+        List<IGuardOperableDoor> found = new List<IGuardOperableDoor>();
+        MonoBehaviour[] components = GetComponentsInChildren<MonoBehaviour>(true);
+
+        foreach (MonoBehaviour component in components)
+        {
+            if (component is IGuardOperableDoor door && !found.Contains(door))
+                found.Add(door);
+        }
+
+        return found.ToArray();
+    }
+
+    private void ForceClosed()
+    {
+        if (controlledDoors == null)
+            return;
+
+        foreach (IGuardOperableDoor door in controlledDoors)
+        {
+            if (door != null)
+                door.SetOpenFromGuard(false, transform.position);
+        }
     }
 }
