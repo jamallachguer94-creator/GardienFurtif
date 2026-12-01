@@ -568,6 +568,13 @@ public class MissionManager : MonoBehaviour
 
         MissionObjectiveTracker tracker = trackerObj.AddComponent<MissionObjectiveTracker>();
 
+        // Hide the large top-right objectives panel by default, while keeping the
+        // tracker component alive for mission state, loot progress and interaction prompts.
+        CanvasGroup trackerVisualGroup = trackerObj.AddComponent<CanvasGroup>();
+        trackerVisualGroup.alpha = 0f;
+        trackerVisualGroup.interactable = false;
+        trackerVisualGroup.blocksRaycasts = false;
+
         GameObject headerBar = CreateUIObject("HeaderBar", trackerRect);
         RectTransform headerRect = headerBar.GetComponent<RectTransform>();
         headerRect.anchorMin = new Vector2(0f, 1f);
