@@ -81,6 +81,46 @@ public class WorldObjectiveMarker : MonoBehaviour
         ApplyVisuals();
     }
 
+    /// <summary>
+    /// Shows only the collectible's name above the object: no floating icon, ring,
+    /// distance number, or screen-edge arrow.
+    /// </summary>
+    public void ConfigureTextOnly(Transform target, Vector3 offset, string title, Color color)
+    {
+        targetTransform = target != null ? target : transform;
+        worldOffset = offset;
+        markerIcon = null;
+        markerTitle = title;
+        accentColor = color;
+        showDistance = false;
+        showTitleLabel = true;
+        showScreenEdgeIndicator = false;
+        maxLabelVisibleDistance = 12f;
+        maxIconVisibleDistance = 12f;
+        baseWorldScale = 0.0105f;
+
+        BuildWorldCanvasIfNeeded();
+        ApplyVisuals();
+
+        if (outerRingImage != null)
+            outerRingImage.gameObject.SetActive(false);
+        if (badgeBgImage != null)
+            badgeBgImage.gameObject.SetActive(false);
+        if (iconImage != null)
+            iconImage.gameObject.SetActive(false);
+
+        if (titleText != null)
+        {
+            titleText.fontSize = 17;
+            RectTransform labelRect = titleText.transform.parent as RectTransform;
+            if (labelRect != null)
+            {
+                labelRect.sizeDelta = new Vector2(220f, 32f);
+                labelRect.anchoredPosition = new Vector2(0f, -5f);
+            }
+        }
+    }
+
     public void UpdateVisualState(Sprite newIcon, string newTitle, Color newColor)
     {
         if (newIcon != null) markerIcon = newIcon;
