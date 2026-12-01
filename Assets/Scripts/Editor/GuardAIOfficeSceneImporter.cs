@@ -96,6 +96,9 @@ public static class GuardAIOfficeSceneImporter
 
         Scene sourceScene = SceneManager.GetSceneByPath(SourceScenePath);
         bool openedSourceHere = !sourceScene.IsValid() || !sourceScene.isLoaded;
+        GameObject importRoot = null;
+        List<GuardDoor> addedDoorControllers = new List<GuardDoor>();
+        bool importCompleted = false;
 
         try
         {
@@ -129,7 +132,7 @@ public static class GuardAIOfficeSceneImporter
 
             SceneManager.SetActiveScene(targetScene);
 
-            GameObject importRoot = new GameObject(ImportRootName);
+            importRoot = new GameObject(ImportRootName);
             SceneManager.MoveGameObjectToScene(importRoot, targetScene);
             Undo.RegisterCreatedObjectUndo(importRoot, "Create Guard AI Office Integration");
 
@@ -277,13 +280,15 @@ public static class GuardAIOfficeSceneImporter
 
                 if (behaviour.GetComponent<GuardDoor>() == null)
                 {
-                    Undo.AddComponent<GuardDoor>(behaviour.gameObject);
+                    GuardDoor added = Undo.AddComponent<GuardDoor>(behaviour.gameObject);
+                    addedDoorControllers.Add(added);
                     doorControllersAdded++;
                 }
             }
 
             EditorSceneManager.MarkSceneDirty(targetScene);
             Selection.activeGameObject = importRoot;
+            importCompleted = true;
 
             Debug.Log(
                 "[GuardAIOfficeSceneImporter] Imported 4 guards and 4 patrol routes into " +
@@ -304,6 +309,22 @@ public static class GuardAIOfficeSceneImporter
         }
         catch (System.Exception exception)
         {
+            if (!importCompleted)
+            {
+                // Roll back partial work so a failed attempt never leaves half-imported guards.
+                foreach (GuardDoor doorController in addedDoorControllers)
+                {
+                    if (doorController != null)
+                        Undo.DestroyObjectImmediate(doorController);
+                }
+
+                if (importRoot != null)
+                    Undo.DestroyObjectImmediate(importRoot);
+
+                if (targetScene.IsValid() && targetScene.isLoaded)
+                    EditorSceneManager.MarkSceneDirty(targetScene);
+            }
+
             Debug.LogError("[GuardAIOfficeSceneImporter] Import failed: " + exception);
             EditorUtility.DisplayDialog(
                 "Guard AI Import Failed",
