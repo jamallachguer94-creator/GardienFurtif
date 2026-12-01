@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 7262941571788913471}
   - component: {fileID: 5924087867544831748}
   - component: {fileID: 9149016071281845638}
+  - component: {fileID: 7183946201478836001}
   m_Layer: 0
   m_Name: Guard1
   m_TagString: Untagged
@@ -206,3 +207,16 @@ MonoBehaviour:
   waitTimeAtSearchPoint: 1.5
   searchTimeout: 10
   currentStateName: 
+
+--- !u!114 &7183946201478836001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6351480328286594145}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb36b3f096395123c865e8e90cc2b182, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GuardMissionFailBridge
