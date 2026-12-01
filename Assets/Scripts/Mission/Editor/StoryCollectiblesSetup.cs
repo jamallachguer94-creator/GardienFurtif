@@ -220,10 +220,12 @@ public static class StoryCollectiblesSetup
         hasBounds = false;
         bounds = new Bounds();
 
+        Transform interactionRoot = root.Find("StoryLootInteraction");
         Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
         foreach (Renderer renderer in renderers)
         {
-            if (renderer == null || renderer.transform.IsChildOf(root.Find("StoryLootInteraction")))
+            if (renderer == null ||
+                (interactionRoot != null && renderer.transform.IsChildOf(interactionRoot)))
                 continue;
 
             Bounds world = renderer.bounds;
