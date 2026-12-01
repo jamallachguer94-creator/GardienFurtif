@@ -156,9 +156,10 @@ public class LootCollectible : MonoBehaviour
         bool isRequired,
         GameObject visualObject,
         string interactionText,
-        string collectedMessage)
+        string collectedMessage,
+        int monetaryValue = 0)
     {
-        ConfigurePreset(id, LootPresetType.Custom, itemDisplayName, itemObjectiveText, 0, isRequired);
+        ConfigurePreset(id, LootPresetType.Custom, itemDisplayName, itemObjectiveText, Mathf.Max(0, monetaryValue), isRequired);
         visualRoot = visualObject;
         customPrompt = interactionText;
         customGuideCollectedMessage = collectedMessage;
