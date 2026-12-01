@@ -248,14 +248,14 @@ public class MissionGuideUI : MonoBehaviour
     {
         string[] openingLines =
         {
-            "Listen carefully. The owner of this house is the man who sent your brother to prison.",
-            "He is hiding evidence inside this house. If we recover it, we may be able to prove your brother's innocence.",
-            "This house is heavily guarded. Move quietly, stay out of sight, and avoid making noise.",
-            "Your first task is to search the house for the key. You will need it to access the upper floor.",
-            "Upstairs, recover the open book and the PC case. These are our priority items.",
-            "Downstairs, there are two optional items: the projector and the trash can. Collect them only if you can do so safely.",
-            "Once you have the main file and the required items, make your way to the exit. If a guard catches you, the mission is over.",
-            "Stay alert. I will guide you from here. Good luck."
+            "Listen carefully. The company director framed your brother for stealing confidential information. He is the reason your brother is in prison.",
+            "We have information that the director is hiding evidence inside this house. If we recover it, we may be able to prove your brother's innocence.",
+            "The main dossier is kept behind a locked door, and the house is heavily guarded. Stay out of sight and avoid making noise.",
+            "First, search the house for the key. You will need it to reach the director's office.",
+            "Once upstairs, secure the Open Book and the PC Case. Both are required for this mission.",
+            "Downstairs, you can also collect the Projector and the Trash Can. These two items are optional, so do not risk getting caught for them.",
+            "Find the main dossier, collect the two required items, and make your way to the exit.",
+            "If a guard catches you, the mission will end. Stay alert. I will guide you from here. Good luck."
         };
 
         BeginDialogueSequence(openingLines);
