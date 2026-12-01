@@ -186,13 +186,14 @@ public static class StoryCollectiblesSetup
         Undo.RecordObject(trigger, "Configure story loot trigger");
         trigger.isTrigger = true;
         trigger.enabled = true;
-        trigger.center = Vector3.zero;
-        trigger.size = CalculateLocalBounds(root.transform, out bool hasBounds, out Bounds localBounds)
+        bool hasBounds = CalculateLocalBounds(root.transform, out _, out Bounds localBounds);
+        trigger.size = hasBounds
             ? Vector3.Max(localBounds.size * 1.12f, new Vector3(0.35f, 0.35f, 0.35f))
             : new Vector3(0.8f, 0.8f, 0.8f);
 
-        if (hasBounds)
-            trigger.center = localBounds.center;
+        // Center the separate trigger at the visible prop, which also keeps its world marker above the item.
+        triggerObject.transform.localPosition = hasBounds ? localBounds.center : Vector3.zero;
+        trigger.center = Vector3.zero;
 
         LootCollectible collectible = triggerObject.GetComponent<LootCollectible>();
         if (collectible == null)
