@@ -211,46 +211,29 @@ public static class Stage2RightRoomOfficeConversion
             new Vector3(cx + deskW * 0.06f, deskTop, deskZ - deskD * 0.22f), 0f, new Vector3(0.20f, 0.22f, 0.20f), deskTop,
             "small", ref prefabCount, used);
 
-        // Document wall and secure filing storage.
-        Spawn(generated.transform, new[] { "Shelves" }, "Director_DocumentShelves",
+        // Full-height library with visible books on every shelf.
+        GameObject bookshelf = Spawn(generated.transform, new[] { "Shelves" }, "Director_Bookshelves_FullOfBooks",
             new Vector3(bounds.min.x + margin + 0.25f, floorY, cz), 90f,
             new Vector3(Mathf.Clamp(depth * 0.48f, 1.45f, 2.20f), 1.95f, 0.42f), floorY,
             "shelf", ref prefabCount, used);
+        PopulateBookshelf(generated.transform, GetBounds(bookshelf), floorY);
 
+        // Secure filing cabinet beside the bookshelf.
         Spawn(generated.transform, new[] { "BigDrawer", "Drawer3", "Drawer2" }, "Confidential_FileCabinet",
-            new Vector3(bounds.max.x - margin - 0.28f, floorY, cz + depth * 0.06f), -90f,
-            new Vector3(0.78f, 1.05f, 0.55f), floorY,
+            new Vector3(bounds.max.x - margin - 0.28f, floorY, cz + depth * 0.04f), -90f,
+            new Vector3(0.72f, 1.05f, 0.52f), floorY,
             "cabinet", ref prefabCount, used);
 
-        // Compact briefing area at the opposite end of the room.
-        float meetingZ = cz - depth * 0.25f;
-        GameObject meetingTable = Spawn(generated.transform, new[] { "Conference", "CoffeeTable" }, "Private_BriefingTable",
-            new Vector3(cx, floorY, meetingZ), 0f, new Vector3(1.55f, 0.78f, 0.88f), floorY,
-            "table", ref prefabCount, used);
-        float meetingTop = GetBounds(meetingTable).max.y;
+        // Compact executive rug and one discreet plant; keep the kitchen-office walk path clear.
+        CreateCarpet(generated.transform, new Vector3(cx, floorY + 0.012f, cz - depth * 0.12f),
+            width * 0.62f, depth * 0.52f);
 
-        Spawn(generated.transform, new[] { "LoungeChair" }, "Briefing_VisitorChair_Left",
-            new Vector3(cx - Mathf.Min(width * 0.22f, 0.78f), floorY, meetingZ), 90f,
-            new Vector3(0.88f, 1.02f, 0.88f), floorY, "lounge", ref prefabCount, used);
-
-        Spawn(generated.transform, new[] { "LoungeChair" }, "Briefing_VisitorChair_Right",
-            new Vector3(cx + Mathf.Min(width * 0.22f, 0.78f), floorY, meetingZ), -90f,
-            new Vector3(0.88f, 1.02f, 0.88f), floorY, "lounge", ref prefabCount, used);
-
-        Spawn(generated.transform, new[] { "BookOpen" }, "Briefing_OpenFolder",
-            new Vector3(cx, meetingTop, meetingZ), 0f, new Vector3(0.34f, 0.06f, 0.26f), meetingTop,
-            "books", ref prefabCount, used);
-
-        // Floor rug and finishing details.
-        CreateCarpet(generated.transform, new Vector3(cx, floorY + 0.012f, cz), width * 0.72f, depth * 0.72f);
-
-        Spawn(generated.transform, new[] { "DeskPlant", "Plant2", "Plant1" }, "Office_Plant_Left",
-            new Vector3(bounds.min.x + margin, floorY, bounds.min.z + margin), 0f,
-            new Vector3(0.44f, 0.90f, 0.44f), floorY, "plant", ref prefabCount, used);
-
-        Spawn(generated.transform, new[] { "DeskPlant", "Plant1", "Plant2" }, "Office_Plant_Right",
-            new Vector3(bounds.max.x - margin, floorY, bounds.max.z - margin), 0f,
-            new Vector3(0.42f, 0.84f, 0.42f), floorY, "plant", ref prefabCount, used);
+        if (width >= 4.0f && depth >= 4.0f)
+        {
+            Spawn(generated.transform, new[] { "DeskPlant", "Plant2", "Plant1" }, "Office_Plant_Corner",
+                new Vector3(bounds.max.x - margin, floorY, bounds.min.z + margin), 0f,
+                new Vector3(0.38f, 0.78f, 0.38f), floorY, "plant", ref prefabCount, used);
+        }
 
         Spawn(generated.transform, new[] { "Clock" }, "Director_WallClock",
             new Vector3(cx, floorY + 1.78f, bounds.min.z + 0.10f), 0f,
@@ -660,6 +643,55 @@ public static class Stage2RightRoomOfficeConversion
         if (renderer != null) renderer.sharedMaterial = material;
         Collider collider = cube.GetComponent<Collider>();
         if (collider != null) UnityEngine.Object.DestroyImmediate(collider);
+    }
+
+    private static void PopulateBookshelf(Transform parent, Bounds shelfBounds, float floorY)
+    {
+        Material[] bookMaterials =
+        {
+            GetMaterial("Book_Spine_Burgundy", new Color(0.30f, 0.065f, 0.075f)),
+            GetMaterial("Book_Spine_Navy", new Color(0.055f, 0.10f, 0.22f)),
+            GetMaterial("Book_Spine_Forest", new Color(0.075f, 0.20f, 0.14f)),
+            GetMaterial("Book_Spine_Walnut", new Color(0.26f, 0.13f, 0.065f)),
+            GetMaterial("Book_Spine_Charcoal", new Color(0.10f, 0.11f, 0.13f)),
+            GetMaterial("Book_Spine_Cream", new Color(0.72f, 0.65f, 0.48f))
+        };
+
+        bool alongX = shelfBounds.size.x >= shelfBounds.size.z;
+        float span = (alongX ? shelfBounds.size.x : shelfBounds.size.z) * 0.78f;
+        float bookWidth = Mathf.Clamp(span / 7.5f, 0.075f, 0.14f);
+        float bookDepth = Mathf.Clamp(Mathf.Min(shelfBounds.size.x, shelfBounds.size.z) * 0.55f, 0.10f, 0.19f);
+        float rowStart = (alongX ? shelfBounds.min.x : shelfBounds.min.z) +
+                         (alongX ? shelfBounds.size.x : shelfBounds.size.z) * 0.12f;
+        float yBase = floorY + 0.22f;
+
+        for (int row = 0; row < 5; row++)
+        {
+            for (int col = 0; col < 7; col++)
+            {
+                float offset = rowStart + col * (span / 7f) + bookWidth * 0.5f;
+                Vector3 position = alongX
+                    ? new Vector3(offset, yBase + row * 0.37f + 0.16f, shelfBounds.center.z)
+                    : new Vector3(shelfBounds.center.x, yBase + row * 0.37f + 0.16f, offset);
+
+                GameObject book = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                book.name = $"ShelfBook_Row{row + 1}_{col + 1}";
+                book.transform.SetParent(parent, true);
+                book.transform.position = position;
+                book.transform.rotation = Quaternion.Euler(0f, alongX ? 0f : 90f, 0f);
+                float variedWidth = bookWidth * (0.78f + ((col + row) % 4) * 0.08f);
+                book.transform.localScale = alongX
+                    ? new Vector3(variedWidth, 0.30f, bookDepth)
+                    : new Vector3(bookDepth, 0.30f, variedWidth);
+
+                Renderer renderer = book.GetComponent<Renderer>();
+                if (renderer != null) renderer.sharedMaterial = bookMaterials[(row + col) % bookMaterials.Length];
+
+                Collider collider = book.GetComponent<Collider>();
+                if (collider != null) UnityEngine.Object.DestroyImmediate(collider);
+                Undo.RegisterCreatedObjectUndo(book, "Fill director bookshelf with books");
+            }
+        }
     }
 
     private static void CreateCarpet(Transform parent, Vector3 position, float width, float depth)
