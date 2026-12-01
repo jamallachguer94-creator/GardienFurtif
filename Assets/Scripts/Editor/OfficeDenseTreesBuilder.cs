@@ -246,6 +246,14 @@ namespace GardienFurtif.EditorTools
                 new Vector3(0f, trunkHeight * 0.5f, 0f),
                 new Vector3(trunkRadius * 2f, trunkHeight * 0.5f, trunkRadius * 2f), bark);
 
+            // A single simple trunk collider stops the player walking through trees.
+            // Foliage and bushes stay collider-free to keep the scene lightweight.
+            CapsuleCollider trunkCollider = tree.AddComponent<CapsuleCollider>();
+            trunkCollider.direction = 1;
+            trunkCollider.center = new Vector3(0f, trunkHeight * 0.5f, 0f);
+            trunkCollider.height = trunkHeight;
+            trunkCollider.radius = trunkRadius * 0.9f;
+
             Material crownA = foliage[Randomizer.Next(foliage.Length)];
             Material crownB = foliage[Randomizer.Next(foliage.Length)];
             float crownRadius = RandomRange(1.55f, 1.95f);
