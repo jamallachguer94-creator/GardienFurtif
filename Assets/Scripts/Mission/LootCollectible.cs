@@ -143,6 +143,26 @@ public class LootCollectible : MonoBehaviour
         if (assignedIcon != null) icon = assignedIcon;
     }
 
+    /// <summary>
+    /// Configures a story collectible placed on a separate trigger child.
+    /// visualObject is the original prefab instance and is hidden only after collection.
+    /// </summary>
+    public void ConfigureStoryCollectible(
+        string id,
+        string itemDisplayName,
+        string itemObjectiveText,
+        bool isRequired,
+        GameObject visualObject,
+        string interactionText,
+        string collectedMessage)
+    {
+        ConfigurePreset(id, LootPresetType.Custom, itemDisplayName, itemObjectiveText, 0, isRequired);
+        visualRoot = visualObject;
+        customPrompt = interactionText;
+        customGuideCollectedMessage = collectedMessage;
+        autoCreateWorldMarker = true;
+    }
+
     private void OnValidate()
     {
         if (string.IsNullOrWhiteSpace(lootId))
