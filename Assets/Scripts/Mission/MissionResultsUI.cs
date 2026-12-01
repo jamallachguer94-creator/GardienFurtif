@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// Polished Mission Completion / Failure Results Screen.
@@ -11,13 +12,13 @@ public class MissionResultsUI : MonoBehaviour
 {
     [Header("Results UI References")]
     [SerializeField] private GameObject rootOverlay;
-    [SerializeField] private Text headerTitleText;
-    [SerializeField] private Text subtitleMessageText;
-    [SerializeField] private Text dossierValueText;
-    [SerializeField] private Text lootCollectedValueText;
-    [SerializeField] private Text requiredLootValueText;
-    [SerializeField] private Text lootScoreValueText;
-    [SerializeField] private Text completionPercentValueText;
+    [SerializeField] private TMP_Text headerTitleText;
+    [SerializeField] private TMP_Text subtitleMessageText;
+    [SerializeField] private TMP_Text dossierValueText;
+    [SerializeField] private TMP_Text lootCollectedValueText;
+    [SerializeField] private TMP_Text requiredLootValueText;
+    [SerializeField] private TMP_Text lootScoreValueText;
+    [SerializeField] private TMP_Text completionPercentValueText;
     [SerializeField] private Image[] starImages = new Image[3];
     [SerializeField] private Button replayButton;
 
@@ -25,13 +26,13 @@ public class MissionResultsUI : MonoBehaviour
 
     public void BindUIReferences(
         GameObject overlay,
-        Text titleTxt,
-        Text subTxt,
-        Text dossierTxt,
-        Text lootCountTxt,
-        Text reqLootTxt,
-        Text scoreTxt,
-        Text percentTxt,
+        TMP_Text titleTxt,
+        TMP_Text subTxt,
+        TMP_Text dossierTxt,
+        TMP_Text lootCountTxt,
+        TMP_Text reqLootTxt,
+        TMP_Text scoreTxt,
+        TMP_Text percentTxt,
         Image[] stars,
         Button replayBtn)
     {

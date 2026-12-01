@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
+using UnityEngine.EventSystems;
 
 /// <summary>
 /// Owns the heist objective loop: collect the main dossier, collect optional/required loot,
@@ -81,7 +83,12 @@ public class MissionManager : MonoBehaviour
         EnsureRuntimeMissionUIIfNeeded();
 
         if (hud != null)
-            hud.SuppressLegacyOnGUI = (objectiveTracker != null);
+            hud.SuppressLegacyOnGUI =
+                objectiveTracker != null && objectiveTracker.HasInteractionPromptUI;
+
+        // A door trigger can register before the Mission UI finishes initializing.
+        // Refresh once more now that all UI references have been resolved.
+        RefreshActiveInteractionPrompt();
 
         if (exitObjectiveMarker != null)
             exitObjectiveMarker.SetExitMarkerActive(false, false);
@@ -109,7 +116,11 @@ public class MissionManager : MonoBehaviour
     {
         if (player == null)
         {
-            player = GameObject.Find("Player");
+            // Prefer the current Ch32 player; keep the legacy name as fallback.
+            player = GameObject.Find("Ch32_Player");
+            if (player == null)
+                player = GameObject.Find("Player");
+
             if (player == null)
             {
                 try { player = GameObject.FindGameObjectWithTag("Player"); }
@@ -506,7 +517,10 @@ public class MissionManager : MonoBehaviour
 
     public static GameObject BuildOrUpdateMissionUICanvas(MissionManager manager)
     {
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        TMP_FontAsset font = TMP_Settings.GetFontAsset();
+
+        if (font == null)
+            Debug.LogError("[MissionUI] TextMeshPro default font is missing. Import TMP Essential Resources from Window > TextMeshPro.");
 
         GameObject canvasObj = GameObject.Find("MissionUI");
         if (canvasObj == null)
@@ -527,6 +541,18 @@ public class MissionManager : MonoBehaviour
         if (canvasObj.GetComponent<GraphicRaycaster>() == null)
             canvasObj.AddComponent<GraphicRaycaster>();
 
+        // The Next button must work with the mouse even when the scene has no EventSystem.
+        if (FindFirstObjectByType<EventSystem>() == null)
+        {
+            GameObject eventSystemObject = new GameObject("MissionEventSystem");
+            eventSystemObject.AddComponent<EventSystem>();
+#if ENABLE_INPUT_SYSTEM
+            eventSystemObject.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+#else
+            eventSystemObject.AddComponent<StandaloneInputModule>();
+#endif
+        }
+
         for (int i = canvasObj.transform.childCount - 1; i >= 0; i--)
             DestroyImmediate(canvasObj.transform.GetChild(i).gameObject);
 
@@ -546,6 +572,13 @@ public class MissionManager : MonoBehaviour
 
         MissionObjectiveTracker tracker = trackerObj.AddComponent<MissionObjectiveTracker>();
 
+        // Keep the tracker component alive for mission state, loot progress and
+        // interaction prompts, but hide the large objectives panel during gameplay.
+        CanvasGroup trackerVisualGroup = trackerObj.AddComponent<CanvasGroup>();
+        trackerVisualGroup.alpha = 0f;
+        trackerVisualGroup.interactable = false;
+        trackerVisualGroup.blocksRaycasts = false;
+
         GameObject headerBar = CreateUIObject("HeaderBar", trackerRect);
         RectTransform headerRect = headerBar.GetComponent<RectTransform>();
         headerRect.anchorMin = new Vector2(0f, 1f);
@@ -556,7 +589,7 @@ public class MissionManager : MonoBehaviour
         Image headerImg = headerBar.AddComponent<Image>();
         headerImg.color = new Color(0.10f, 0.18f, 0.30f, 0.95f);
 
-        Text headerTxt = CreateUIText("HeaderTitle", headerRect, font, "MISSION OBJECTIVES", 14, FontStyle.Bold, TextAnchor.MiddleLeft, new Color(0.65f, 0.85f, 1f, 1f));
+        TMP_Text headerTxt = CreateUIText("HeaderTitle", headerRect, font, "MISSION OBJECTIVES", 18, FontStyle.Bold, TextAnchor.MiddleLeft, new Color(0.65f, 0.85f, 1f, 1f));
         headerTxt.rectTransform.offsetMin = new Vector2(14f, 0f);
 
         GameObject dossierRow = CreateUIObject("DossierObjectiveRow", trackerRect);
@@ -568,7 +601,7 @@ public class MissionManager : MonoBehaviour
         dossierRowRect.sizeDelta = new Vector2(-24f, 34f);
 
         Image dossierIconImg = CreateUIIcon("DossierIcon", dossierRowRect, new Vector2(16f, 0f), new Vector2(28f, 28f), MissionIconFactory.GetIcon(MissionIconFactory.IconKind.Dossier));
-        Text dossierObjTxt = CreateUIText("DossierText", dossierRowRect, font, "Steal the main dossier", 15, FontStyle.Bold, TextAnchor.MiddleLeft, Color.white);
+        TMP_Text dossierObjTxt = CreateUIText("DossierText", dossierRowRect, font, "Steal the main dossier", 20, FontStyle.Bold, TextAnchor.MiddleLeft, Color.white);
         dossierObjTxt.rectTransform.offsetMin = new Vector2(38f, 0f);
 
         GameObject exitRow = CreateUIObject("ExitObjectiveRow", trackerRect);
@@ -580,7 +613,7 @@ public class MissionManager : MonoBehaviour
         exitRowRect.sizeDelta = new Vector2(-24f, 34f);
 
         Image exitIconImg = CreateUIIcon("ExitIcon", exitRowRect, new Vector2(16f, 0f), new Vector2(28f, 28f), MissionIconFactory.GetIcon(MissionIconFactory.IconKind.ExitDoor));
-        Text exitObjTxt = CreateUIText("ExitText", exitRowRect, font, "Reach the exit", 15, FontStyle.Bold, TextAnchor.MiddleLeft, Color.white);
+        TMP_Text exitObjTxt = CreateUIText("ExitText", exitRowRect, font, "Reach the exit", 20, FontStyle.Bold, TextAnchor.MiddleLeft, Color.white);
         exitObjTxt.rectTransform.offsetMin = new Vector2(38f, 0f);
 
         GameObject lootCard = CreateUIObject("LootTrackerCard", trackerRect);
@@ -621,11 +654,11 @@ public class MissionManager : MonoBehaviour
         lootIconImg.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
         lootIconImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
 
-        Text lootStatusLbl = CreateUIText("LootStatusLabel", lootCardRect, font, "LOOT COLLECTED", 12, FontStyle.Bold, TextAnchor.UpperLeft, new Color(0.8f, 0.86f, 0.95f, 1f));
+        TMP_Text lootStatusLbl = CreateUIText("LootStatusLabel", lootCardRect, font, "LOOT COLLECTED", 16, FontStyle.Bold, TextAnchor.UpperLeft, new Color(0.8f, 0.86f, 0.95f, 1f));
         lootStatusLbl.rectTransform.offsetMin = new Vector2(66f, 8f);
         lootStatusLbl.rectTransform.offsetMax = new Vector2(-80f, -8f);
 
-        Text lootCountTxt = CreateUIText("LootCountText", lootCardRect, font, "0 / 0", 18, FontStyle.Bold, TextAnchor.UpperRight, new Color(1f, 0.82f, 0.22f, 1f));
+        TMP_Text lootCountTxt = CreateUIText("LootCountText", lootCardRect, font, "0 / 0", 24, FontStyle.Bold, TextAnchor.UpperRight, new Color(1f, 0.82f, 0.22f, 1f));
         lootCountTxt.rectTransform.offsetMin = new Vector2(66f, 6f);
         lootCountTxt.rectTransform.offsetMax = new Vector2(-12f, -6f);
 
@@ -663,65 +696,94 @@ public class MissionManager : MonoBehaviour
         vlg.childForceExpandHeight = false;
         vlg.spacing = 3f;
 
-        // 2. MISSION GUIDE CHARACTER UI (Top-Left)
+        // 2. MISSION GUIDE DIALOGUE (Bottom of screen, reference-style portrait + speech bubble)
         GameObject guideObj = CreateUIObject("MissionGuidePanel", canvasRect);
         RectTransform guideRect = guideObj.GetComponent<RectTransform>();
-        guideRect.anchorMin = new Vector2(0f, 1f);
-        guideRect.anchorMax = new Vector2(0f, 1f);
-        guideRect.pivot = new Vector2(0f, 1f);
-        guideRect.anchoredPosition = new Vector2(24f, -24f);
-        guideRect.sizeDelta = new Vector2(520f, 108f);
+        guideRect.anchorMin = new Vector2(0.5f, 0f);
+        guideRect.anchorMax = new Vector2(0.5f, 0f);
+        guideRect.pivot = new Vector2(0.5f, 0f);
+        guideRect.anchoredPosition = new Vector2(0f, 18f);
+        guideRect.sizeDelta = new Vector2(1500f, 278f);
 
         CanvasGroup guideCg = guideObj.AddComponent<CanvasGroup>();
         MissionGuideUI guide = guideObj.AddComponent<MissionGuideUI>();
 
+        // Portrait sits on the left and slightly overlaps the speech panel, like the supplied reference.
         GameObject portraitFrame = CreateUIObject("PortraitFrame", guideRect);
         RectTransform pfRect = portraitFrame.GetComponent<RectTransform>();
-        pfRect.anchorMin = new Vector2(0f, 0.5f);
-        pfRect.anchorMax = new Vector2(0f, 0.5f);
-        pfRect.pivot = new Vector2(0f, 0.5f);
-        pfRect.anchoredPosition = Vector2.zero;
-        pfRect.sizeDelta = new Vector2(96f, 96f);
+        pfRect.anchorMin = new Vector2(0f, 0f);
+        pfRect.anchorMax = new Vector2(0f, 0f);
+        pfRect.pivot = new Vector2(0f, 0f);
+        pfRect.anchoredPosition = new Vector2(0f, -4f);
+        pfRect.sizeDelta = new Vector2(250f, 278f);
         Image pfBg = portraitFrame.AddComponent<Image>();
-        pfBg.sprite = MissionIconFactory.GetIcon(MissionIconFactory.IconKind.CircleFill);
-        pfBg.color = new Color(0.06f, 0.12f, 0.20f, 0.96f);
+        pfBg.color = new Color(0.05f, 0.06f, 0.08f, 0.82f);
 
-        Image portraitImg = CreateUIIcon("PortraitImage", pfRect, Vector2.zero, new Vector2(88f, 88f), MissionIconFactory.GetIcon(MissionIconFactory.IconKind.GuidePortrait));
-        portraitImg.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-        portraitImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        Image portraitImg = CreateUIIcon("PortraitImage", pfRect, Vector2.zero, new Vector2(242f, 270f),
+            MissionIconFactory.GetIcon(MissionIconFactory.IconKind.GuidePortrait));
+        portraitImg.rectTransform.anchorMin = new Vector2(0.5f, 0f);
+        portraitImg.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+        portraitImg.rectTransform.pivot = new Vector2(0.5f, 0f);
+        portraitImg.rectTransform.anchoredPosition = new Vector2(0f, 0f);
+        portraitImg.preserveAspect = true;
 
         GameObject bubbleObj = CreateUIObject("SpeechBubble", guideRect);
         RectTransform bubbleRect = bubbleObj.GetComponent<RectTransform>();
         bubbleRect.anchorMin = new Vector2(0f, 0f);
         bubbleRect.anchorMax = new Vector2(1f, 1f);
-        bubbleRect.offsetMin = new Vector2(108f, 4f);
-        bubbleRect.offsetMax = new Vector2(0f, -4f);
+        bubbleRect.offsetMin = new Vector2(218f, 18f);
+        bubbleRect.offsetMax = new Vector2(-4f, -18f);
         Image bubbleBg = bubbleObj.AddComponent<Image>();
-        bubbleBg.color = new Color(0.05f, 0.09f, 0.15f, 0.92f);
+        bubbleBg.color = new Color(0.78f, 0.79f, 0.80f, 0.94f);
 
-        GameObject accentBar = CreateUIObject("BubbleAccent", bubbleRect);
-        RectTransform accentRect = accentBar.GetComponent<RectTransform>();
-        accentRect.anchorMin = new Vector2(0f, 0f);
-        accentRect.anchorMax = new Vector2(0f, 1f);
-        accentRect.pivot = new Vector2(0f, 0.5f);
-        accentRect.anchoredPosition = Vector2.zero;
-        accentRect.sizeDelta = new Vector2(5f, 0f);
-        Image accentImg = accentBar.AddComponent<Image>();
-        accentImg.color = new Color(0.28f, 0.78f, 1f, 1f);
+        Shadow bubbleShadow = bubbleObj.AddComponent<Shadow>();
+        bubbleShadow.effectColor = new Color(0f, 0f, 0f, 0.45f);
+        bubbleShadow.effectDistance = new Vector2(3f, -3f);
 
-        Text speakerTxt = CreateUIText("SpeakerName", bubbleRect, font, "HANDLER // FOX", 12, FontStyle.Bold, TextAnchor.UpperLeft, new Color(0.38f, 0.84f, 1f, 1f));
-        speakerTxt.rectTransform.offsetMin = new Vector2(16f, 8f);
-        speakerTxt.rectTransform.offsetMax = new Vector2(-56f, -8f);
+        TMP_Text speakerTxt = CreateUIText("SpeakerName", bubbleRect, font, "MISSION CONTROL", 21,
+            FontStyle.Bold, TextAnchor.UpperLeft, new Color(0.18f, 0.20f, 0.23f, 1f));
+        speakerTxt.rectTransform.offsetMin = new Vector2(28f, 12f);
+        speakerTxt.rectTransform.offsetMax = new Vector2(-100f, -12f);
 
-        Text guideMsgTxt = CreateUIText("DialogueMessage", bubbleRect, font, "Your mission: Find the main dossier. Search the office and collect valuable objects.", 15, FontStyle.Normal, TextAnchor.MiddleLeft, Color.white);
-        guideMsgTxt.rectTransform.offsetMin = new Vector2(16f, 10f);
-        guideMsgTxt.rectTransform.offsetMax = new Vector2(-56f, -26f);
+        TMP_Text guideMsgTxt = CreateUIText("DialogueMessage", bubbleRect, font,
+            "Your mission begins here.", 30, FontStyle.Bold, TextAnchor.MiddleLeft,
+            new Color(0.10f, 0.11f, 0.13f, 1f));
+        guideMsgTxt.rectTransform.offsetMin = new Vector2(28f, 48f);
+        guideMsgTxt.rectTransform.offsetMax = new Vector2(-106f, -54f);
+        guideMsgTxt.textWrappingMode = TextWrappingModes.Normal;
+        guideMsgTxt.overflowMode = TextOverflowModes.Overflow;
+        guideMsgTxt.lineSpacing = 1.12f;
 
-        Image contextBadgeImg = CreateUIIcon("ContextObjectiveIcon", bubbleRect, new Vector2(-28f, 0f), new Vector2(36f, 36f), MissionIconFactory.GetIcon(MissionIconFactory.IconKind.Dossier));
-        contextBadgeImg.rectTransform.anchorMin = new Vector2(1f, 0.5f);
-        contextBadgeImg.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+        Image contextBadgeImg = CreateUIIcon("ContextObjectiveIcon", bubbleRect,
+            new Vector2(-90f, 28f), new Vector2(40f, 40f),
+            MissionIconFactory.GetIcon(MissionIconFactory.IconKind.Dossier));
+        contextBadgeImg.rectTransform.anchorMin = new Vector2(1f, 0f);
+        contextBadgeImg.rectTransform.anchorMax = new Vector2(1f, 0f);
+        contextBadgeImg.rectTransform.pivot = new Vector2(1f, 0f);
 
-        guide.BindUIElements(guideRect, guideCg, portraitImg, speakerTxt, guideMsgTxt, contextBadgeImg);
+        GameObject nextButtonObject = CreateUIObject("DialogueNextButton", bubbleRect);
+        RectTransform nextRect = nextButtonObject.GetComponent<RectTransform>();
+        nextRect.anchorMin = new Vector2(1f, 0.5f);
+        nextRect.anchorMax = new Vector2(1f, 0.5f);
+        nextRect.pivot = new Vector2(1f, 0.5f);
+        nextRect.anchoredPosition = new Vector2(-18f, -42f);
+        nextRect.sizeDelta = new Vector2(56f, 56f);
+        Image nextButtonImage = nextButtonObject.AddComponent<Image>();
+        nextButtonImage.color = new Color(0.30f, 0.19f, 0.10f, 1f);
+        Button nextButton = nextButtonObject.AddComponent<Button>();
+        nextButton.targetGraphic = nextButtonImage;
+        ColorBlock nextColors = nextButton.colors;
+        nextColors.highlightedColor = new Color(0.48f, 0.32f, 0.16f, 1f);
+        nextColors.pressedColor = new Color(0.18f, 0.12f, 0.08f, 1f);
+        nextButton.colors = nextColors;
+
+        TMP_Text nextButtonLabel = CreateUIText("NextArrow", nextRect, font, "▶", 30,
+            FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
+        nextButtonLabel.rectTransform.offsetMin = Vector2.zero;
+        nextButtonLabel.rectTransform.offsetMax = Vector2.zero;
+
+        guide.BindUIElements(guideRect, guideCg, portraitImg, speakerTxt, guideMsgTxt,
+            contextBadgeImg, nextButton, nextButtonLabel);
 
         // 3. INTERACTION PROMPT & FEEDBACK BANNERS
         GameObject promptRoot = CreateUIObject("InteractionPromptBanner", canvasRect);
@@ -735,7 +797,7 @@ public class MissionManager : MonoBehaviour
         promptBg.color = new Color(0.04f, 0.07f, 0.12f, 0.92f);
 
         Image promptIconImg = CreateUIIcon("PromptIcon", promptRect, new Vector2(28f, 0f), new Vector2(36f, 36f), MissionIconFactory.GetIcon(MissionIconFactory.IconKind.LootBag));
-        Text promptTxt = CreateUIText("PromptText", promptRect, font, "Press E to interact", 17, FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
+        TMP_Text promptTxt = CreateUIText("PromptText", promptRect, font, "Press E to interact", 22, FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
         promptTxt.rectTransform.offsetMin = new Vector2(54f, 4f);
         promptTxt.rectTransform.offsetMax = new Vector2(-16f, -4f);
         promptRoot.SetActive(false);
@@ -749,7 +811,7 @@ public class MissionManager : MonoBehaviour
         feedbackRect.sizeDelta = new Vector2(460f, 44f);
         Image feedbackBg = feedbackRoot.AddComponent<Image>();
         feedbackBg.color = new Color(0.06f, 0.14f, 0.24f, 0.92f);
-        Text feedbackTxt = CreateUIText("FeedbackText", feedbackRect, font, "", 16, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(0.95f, 0.98f, 1f, 1f));
+        TMP_Text feedbackTxt = CreateUIText("FeedbackText", feedbackRect, font, "", 20, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(0.95f, 0.98f, 1f, 1f));
         feedbackRoot.SetActive(false);
 
         // 4. SCREEN-EDGE DIRECTIONAL INDICATOR
@@ -812,11 +874,11 @@ public class MissionManager : MonoBehaviour
         Image cardBg = cardObj.AddComponent<Image>();
         cardBg.color = new Color(0.07f, 0.11f, 0.18f, 0.98f);
 
-        Text resTitle = CreateUIText("ResultsTitle", cardRect, font, "MISSION COMPLETED", 32, FontStyle.Bold, TextAnchor.UpperCenter, new Color(0.24f, 0.92f, 0.48f, 1f));
+        TMP_Text resTitle = CreateUIText("ResultsTitle", cardRect, font, "MISSION COMPLETED", 42, FontStyle.Bold, TextAnchor.UpperCenter, new Color(0.24f, 0.92f, 0.48f, 1f));
         resTitle.rectTransform.offsetMin = new Vector2(20f, 20f);
         resTitle.rectTransform.offsetMax = new Vector2(-20f, -24f);
 
-        Text resSub = CreateUIText("ResultsSubtitle", cardRect, font, "You secured the main dossier and escaped.", 15, FontStyle.Normal, TextAnchor.UpperCenter, new Color(0.8f, 0.86f, 0.94f, 1f));
+        TMP_Text resSub = CreateUIText("ResultsSubtitle", cardRect, font, "You secured the main dossier and escaped.", 19, FontStyle.Normal, TextAnchor.UpperCenter, new Color(0.8f, 0.86f, 0.94f, 1f));
         resSub.rectTransform.offsetMin = new Vector2(30f, 20f);
         resSub.rectTransform.offsetMax = new Vector2(-30f, -68f);
 
@@ -834,11 +896,11 @@ public class MissionManager : MonoBehaviour
             stars[i] = starImg;
         }
 
-        Text dossierVal = CreateResultStatRow(cardRect, font, "Main Dossier:", "COMPLETED", -185f);
-        Text lootCntVal = CreateResultStatRow(cardRect, font, "Loot Collected:", "0 / 0", -225f);
-        Text reqLootVal = CreateResultStatRow(cardRect, font, "Required Loot:", "COMPLETED", -265f);
-        Text scoreVal = CreateResultStatRow(cardRect, font, "Loot Score:", "$0", -305f);
-        Text pctVal = CreateResultStatRow(cardRect, font, "Mission Completion:", "100%", -345f);
+        TMP_Text dossierVal = CreateResultStatRow(cardRect, font, "Main Dossier:", "COMPLETED", -185f);
+        TMP_Text lootCntVal = CreateResultStatRow(cardRect, font, "Loot Collected:", "0 / 0", -225f);
+        TMP_Text reqLootVal = CreateResultStatRow(cardRect, font, "Required Loot:", "COMPLETED", -265f);
+        TMP_Text scoreVal = CreateResultStatRow(cardRect, font, "Loot Score:", "$0", -305f);
+        TMP_Text pctVal = CreateResultStatRow(cardRect, font, "Mission Completion:", "100%", -345f);
 
         GameObject btnObj = CreateUIObject("ReplayButton", cardRect);
         RectTransform btnRect = btnObj.GetComponent<RectTransform>();
@@ -852,7 +914,7 @@ public class MissionManager : MonoBehaviour
         Button replayBtn = btnObj.AddComponent<Button>();
         replayBtn.targetGraphic = btnImg;
 
-        CreateUIText("ReplayBtnText", btnRect, font, "REPLAY MISSION (R)", 16, FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
+        CreateUIText("ReplayBtnText", btnRect, font, "REPLAY MISSION (R)", 20, FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
 
         overlayObj.SetActive(false);
 
@@ -901,10 +963,27 @@ public class MissionManager : MonoBehaviour
         return img;
     }
 
-    private static Text CreateUIText(
+    private static TextAlignmentOptions ConvertTextAlignment(TextAnchor anchor)
+    {
+        switch (anchor)
+        {
+            case TextAnchor.UpperLeft: return TextAlignmentOptions.TopLeft;
+            case TextAnchor.UpperCenter: return TextAlignmentOptions.Top;
+            case TextAnchor.UpperRight: return TextAlignmentOptions.TopRight;
+            case TextAnchor.MiddleLeft: return TextAlignmentOptions.MidlineLeft;
+            case TextAnchor.MiddleCenter: return TextAlignmentOptions.Midline;
+            case TextAnchor.MiddleRight: return TextAlignmentOptions.MidlineRight;
+            case TextAnchor.LowerLeft: return TextAlignmentOptions.BottomLeft;
+            case TextAnchor.LowerCenter: return TextAlignmentOptions.Bottom;
+            case TextAnchor.LowerRight: return TextAlignmentOptions.BottomRight;
+            default: return TextAlignmentOptions.MidlineLeft;
+        }
+    }
+
+    private static TMP_Text CreateUIText(
         string name,
         RectTransform parent,
-        Font font,
+        TMP_FontAsset font,
         string content,
         int size,
         FontStyle style,
@@ -917,18 +996,22 @@ public class MissionManager : MonoBehaviour
         rt.anchorMax = Vector2.one;
         rt.offsetMin = Vector2.zero;
         rt.offsetMax = Vector2.zero;
-        Text txt = go.AddComponent<Text>();
-        txt.font = font;
+        TextMeshProUGUI txt = go.AddComponent<TextMeshProUGUI>();
+        if (font != null)
+            txt.font = font;
         txt.text = content;
         txt.fontSize = size;
-        txt.fontStyle = style;
-        txt.alignment = anchor;
+        txt.fontStyle = style == FontStyle.Bold ? FontStyles.Bold : FontStyles.Normal;
+        txt.alignment = ConvertTextAlignment(anchor);
         txt.color = color;
         txt.raycastTarget = false;
+        txt.textWrappingMode = TextWrappingModes.Normal;
+        txt.overflowMode = TextOverflowModes.Overflow;
+        txt.extraPadding = true;
         return txt;
     }
 
-    private static Text CreateResultStatRow(RectTransform cardRect, Font font, string label, string defaultVal, float yOffset)
+    private static TMP_Text CreateResultStatRow(RectTransform cardRect, TMP_FontAsset font, string label, string defaultVal, float yOffset)
     {
         GameObject rowObj = CreateUIObject($"StatRow_{label}", cardRect);
         RectTransform rowRect = rowObj.GetComponent<RectTransform>();
@@ -941,10 +1024,10 @@ public class MissionManager : MonoBehaviour
         Image rowBg = rowObj.AddComponent<Image>();
         rowBg.color = new Color(0.10f, 0.16f, 0.25f, 0.75f);
 
-        Text lblTxt = CreateUIText("Label", rowRect, font, label, 16, FontStyle.Bold, TextAnchor.MiddleLeft, new Color(0.82f, 0.88f, 0.96f, 1f));
+        TMP_Text lblTxt = CreateUIText("Label", rowRect, font, label, 20, FontStyle.Bold, TextAnchor.MiddleLeft, new Color(0.82f, 0.88f, 0.96f, 1f));
         lblTxt.rectTransform.offsetMin = new Vector2(16f, 0f);
 
-        Text valTxt = CreateUIText("Value", rowRect, font, defaultVal, 16, FontStyle.Bold, TextAnchor.MiddleRight, Color.white);
+        TMP_Text valTxt = CreateUIText("Value", rowRect, font, defaultVal, 20, FontStyle.Bold, TextAnchor.MiddleRight, Color.white);
         valTxt.rectTransform.offsetMax = new Vector2(-16f, 0f);
 
         return valTxt;

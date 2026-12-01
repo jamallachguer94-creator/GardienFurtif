@@ -379,6 +379,15 @@ namespace GardienFurtif.EditorTools
                 new Vector3(width + postWidth, 0.16f, 0.2f), frameMaterial);
             CreateCube(name + " Threshold", parent, new Vector3(centerX, 0.035f, z),
                 new Vector3(width - 0.08f, 0.07f, 0.28f), doorAccent);
+
+            CreateInteractiveDoor(
+                parent,
+                name.Replace(" Frame", " Door"),
+                new Vector3(centerX, 0f, z),
+                width,
+                postHeight - 0.08f,
+                true,
+                doorAccent);
         }
 
         private static void AddDoorFrameVertical(Transform parent, string name, float x, float centerZ, float width,
@@ -394,6 +403,64 @@ namespace GardienFurtif.EditorTools
                 new Vector3(0.2f, 0.16f, width + postWidth), frameMaterial);
             CreateCube(name + " Threshold", parent, new Vector3(x, 0.035f, centerZ),
                 new Vector3(0.28f, 0.07f, width - 0.08f), doorAccent);
+
+            CreateInteractiveDoor(
+                parent,
+                name.Replace(" Frame", " Door"),
+                new Vector3(x, 0f, centerZ),
+                width,
+                postHeight - 0.08f,
+                false,
+                doorAccent);
+        }
+
+        private static void CreateInteractiveDoor(
+            Transform parent,
+            string doorName,
+            Vector3 center,
+            float width,
+            float height,
+            bool horizontalOpening,
+            Material doorMaterial)
+        {
+            GameObject doorRoot = new GameObject(doorName);
+            doorRoot.transform.SetParent(parent, false);
+            doorRoot.transform.localPosition = center;
+            doorRoot.transform.localRotation = Quaternion.identity;
+            doorRoot.transform.localScale = Vector3.one;
+
+            DoorInteractable interactable = doorRoot.AddComponent<DoorInteractable>();
+
+            GameObject hingeObject = new GameObject("Hinge");
+            Transform hinge = hingeObject.transform;
+            hinge.SetParent(doorRoot.transform, false);
+
+            GameObject leaf = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            leaf.name = "Door Leaf";
+            leaf.transform.SetParent(hinge, false);
+
+            float edgeInset = 0.06f;
+            if (horizontalOpening)
+            {
+                hinge.localPosition = new Vector3(-width * 0.5f + edgeInset, 0f, 0f);
+                leaf.transform.localPosition = new Vector3(width * 0.5f - edgeInset, height * 0.5f, 0f);
+                leaf.transform.localScale = new Vector3(width - edgeInset * 2f, height, 0.08f);
+                interactable.Configure(hinge, width, height, -90f, doorName, true);
+            }
+            else
+            {
+                hinge.localPosition = new Vector3(0f, 0f, -width * 0.5f + edgeInset);
+                leaf.transform.localPosition = new Vector3(0f, height * 0.5f, width * 0.5f - edgeInset);
+                leaf.transform.localScale = new Vector3(0.08f, height, width - edgeInset * 2f);
+                interactable.Configure(hinge, width, height, 90f, doorName, false);
+            }
+
+            EditorUtility.SetDirty(interactable);
+
+            Renderer renderer = leaf.GetComponent<Renderer>();
+            if (renderer != null) renderer.sharedMaterial = doorMaterial;
+            leaf.isStatic = false;
+            doorRoot.isStatic = false;
         }
 
         private static void CreateDesk(Transform parent, string name, Vector3 position, Vector3 size,

@@ -173,3 +173,5 @@ MonoBehaviour:
   worldMarker: {fileID: 0}
   markerOffset: {x: 0, y: 1.15, z: 0}
   autoCreateWorldMarker: 1
+  textOnlyWorldMarker: 0
+  storyPickupDistance: 2.15

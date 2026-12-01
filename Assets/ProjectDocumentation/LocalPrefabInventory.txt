@@ -1,0 +1,94 @@
+Gardien Furtif - Local Prefab Inventory
+Text-only list generated from locally installed packages.
+No third-party model, material, texture, or prefab source files are copied.
+
+[Assets/FreeOpenBuilding_1.1.2/FOB_1/Prefab]
+FOB_LOD | GUID: 2f9ac039a10be514dbfc03631d59a9c0 | Assets/FreeOpenBuilding_1.1.2/FOB_1/Prefab/Building/FOB_LOD.prefab
+DoorEntry_L_LOD | GUID: d5237772b7058d4409e8f88c191521e0 | Assets/FreeOpenBuilding_1.1.2/FOB_1/Prefab/Doors/DoorEntry_L_LOD.prefab
+DoorEntry_R_LOD | GUID: faebc5c4bf3040441bc2e8322fd4473d | Assets/FreeOpenBuilding_1.1.2/FOB_1/Prefab/Doors/DoorEntry_R_LOD.prefab
+Door_Balkon_LOD | GUID: 587f78b207ee66245ba9be7a301f2fa0 | Assets/FreeOpenBuilding_1.1.2/FOB_1/Prefab/Doors/Door_Balkon_LOD.prefab
+Door_Roof_LOD | GUID: 142d6882a87c23443b066038033e5351 | Assets/FreeOpenBuilding_1.1.2/FOB_1/Prefab/Doors/Door_Roof_LOD.prefab
+Door_Room_Entry_LOD | GUID: 3acebf565e4af6f4aa857911f651ba14 | Assets/FreeOpenBuilding_1.1.2/FOB_1/Prefab/Doors/Door_Room_Entry_LOD.prefab
+Door_Room_LOD | GUID: 7ef6da87894d20c4b94bc3bea457e52a | Assets/FreeOpenBuilding_1.1.2/FOB_1/Prefab/Doors/Door_Room_LOD.prefab
+Window_1 | GUID: 5dc988b580636564db64f7918fd1e96d | Assets/FreeOpenBuilding_1.1.2/FOB_1/Prefab/Windows/Window_1.prefab
+Window_2 | GUID: d3c1c47507e03bd4bb63dc246c08104a | Assets/FreeOpenBuilding_1.1.2/FOB_1/Prefab/Windows/Window_2.prefab
+Window_3 | GUID: 605fdf6dee1890b4e8037b359d93b401 | Assets/FreeOpenBuilding_1.1.2/FOB_1/Prefab/Windows/Window_3.prefab
+Window_4 | GUID: ee42d7fce6812b54f9143de9dd9ebba1 | Assets/FreeOpenBuilding_1.1.2/FOB_1/Prefab/Windows/Window_4.prefab
+
+[Assets/FreeOpenBuilding_1.1.2/FOB_Props]
+Bed_1 | GUID: 35335e364753ef24c9910db9c869854e | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Bed_1.prefab
+Cabinet_1 | GUID: 0ff98eeb9bb99e5478390555bd891392 | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Cabinet_1.prefab
+Cabinet_1_-X | GUID: 9fca9fb036f984445927918582183eac | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Cabinet_1_-X.prefab
+Cabinet_1_BathRoom_Sink | GUID: 52247c4c064dd874fabf7eb71c4b4b88 | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Cabinet_1_BathRoom_Sink.prefab
+Cabinet_2 | GUID: cde875813fb5ee54c8770e39c214453b | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Cabinet_2.prefab
+Cabinet_3 | GUID: 4ef5b485c0abb3f4e82680e350437b64 | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Cabinet_3.prefab
+Cabinet_4 | GUID: c982df7b13e6d1f40ba876e18b143ca8 | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Cabinet_4.prefab
+Cabinet_4_-X | GUID: 34954f1b9faed284382ef6067ffba3c4 | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Cabinet_4_-X.prefab
+Cabinet_5 | GUID: 4416d88702eb8a242be0cb14dabcd387 | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Cabinet_5.prefab
+Chair_1 | GUID: 1a5a864cc965e6241b10e38df4c0ecd9 | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Chair_1.prefab
+DemoTree | GUID: bcac187ce71a9324da21672302a4d9b8 | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/DemoTree.prefab
+Fridge_1 | GUID: aa950a0fff2eccd408b3447dcb8b7f21 | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Fridge_1.prefab
+Lamp_1 | GUID: 7bc62b4df422eed49905184a457c8db3 | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Lamp_1.prefab
+Lamp_2 | GUID: 8a4002e1855493b4a9279ec7546b101a | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Lamp_2.prefab
+Oven_1 | GUID: f052b5a392205224da8e029e1f7fed3e | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Oven_1.prefab
+Radiator_1 | GUID: e5055747a2f1c024885356e90c0d7aa3 | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Radiator_1.prefab
+Shelves_1 | GUID: 9988f0da845096c409730abefc21d76c | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Shelves_1.prefab
+Table_1 | GUID: dedbe4995cba5524e88567108388f7cc | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Table_1.prefab
+Toilet_1 | GUID: 4c5965c6483f8234babc1a3ca86fb390 | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/Toilet_1.prefab
+WoodPart | GUID: b5e1e608d86702e4d8e68aea61aeb103 | Assets/FreeOpenBuilding_1.1.2/FOB_Props/Prefabs/WoodPart.prefab
+
+[Assets/nappin/OfficeEssentialsPack/Prefabs]
+(Prb)BigDrawer | GUID: c53fe300edecc524f9f511dc58792d47 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)BigDrawer.prefab
+(Prb)BookOpen | GUID: c2f17a2926fbc774d990dd6e286d4fad | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)BookOpen.prefab
+(Prb)BookPile1 | GUID: 7695c0d2e92da0e4f8d08c7909230b47 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)BookPile1.prefab
+(Prb)BookPile2 | GUID: 009ac3bc89a8c994aaa64e90fed60ab2 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)BookPile2.prefab
+(Prb)BookPile3 | GUID: 20fb32c38fa4cf14c98f0e754db93073 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)BookPile3.prefab
+(Prb)BookPile4 | GUID: 26a2420e41111fa4384c8adc35b250b1 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)BookPile4.prefab
+(Prb)BookPile5 | GUID: 91c8c6751f26bcc4a9425c9fc23fd227 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)BookPile5.prefab
+(Prb)BookPile6 | GUID: 57addd97d1055424daebeb70d461be6d | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)BookPile6.prefab
+(Prb)BookPile7 | GUID: cffe7cb1f1e958f4bb79310e7b1d96e5 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)BookPile7.prefab
+(Prb)CeilingFan | GUID: 7df07a42d42030b49a881233f734958a | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)CeilingFan.prefab
+(Prb)CeilingLight1 | GUID: 0b7123567dcb2a14e931f2bfcecef8ff | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)CeilingLight1.prefab
+(Prb)CeilingLight2 | GUID: fc0dfbc5d3b0784439b0dd1fb69c4b12 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)CeilingLight2.prefab
+(Prb)Clock | GUID: b2baa11c7e87fe941afe32f3c50cc082 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Clock.prefab
+(Prb)CoffePot | GUID: 7c525024ae8431e45b357520bb8407a6 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)CoffePot.prefab
+(Prb)CoffeTable | GUID: b235c805f008f6f4da469f7364846b10 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)CoffeTable.prefab
+(Prb)ConferenceTable | GUID: 900432286b70dd3448b0884c911e1f6d | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)ConferenceTable.prefab
+(Prb)Desk1 | GUID: eba40b33cd75dfc4e86e9604170d19f9 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Desk1.prefab
+(Prb)Desk2 | GUID: 067fb86e8e4f5744a82f28c508805f86 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Desk2.prefab
+(Prb)DeskLight | GUID: e0a309163f5d1ef4e81367371dba0804 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)DeskLight.prefab
+(Prb)DeskPlant | GUID: c02a999a44edfa048a0420775c83cf3d | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)DeskPlant.prefab
+(Prb)DeskPrinter | GUID: cc05ee3ee5dd90e47863e933663f5eba | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)DeskPrinter.prefab
+(Prb)DocumentHolder | GUID: 6f7b9206e8634ed49be22ce24b106709 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)DocumentHolder.prefab
+(Prb)Drawer1 | GUID: 676edecf7cf6d7645a15b3550dce3e70 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Drawer1.prefab
+(Prb)Drawer2 | GUID: 8ff4ad687e8a081468b81cfdd2d710e4 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Drawer2.prefab
+(Prb)Drawer3 | GUID: 1eba6e825e1b0ba4db1d042de5c08e44 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Drawer3.prefab
+(Prb)Fatboy | GUID: 2c6803eaefbe99844936e0fdb90f45b0 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Fatboy.prefab
+(Prb)KitchenModule | GUID: ed097709fffbe46488ab5df91f69939c | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)KitchenModule.prefab
+(Prb)LoungeChair | GUID: 3461c8d14bc13bb4384505ad2b8b974f | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)LoungeChair.prefab
+(Prb)Microwave | GUID: 52d6dcae9530f6f4e9af1bb2b9a6c1fc | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Microwave.prefab
+(Prb)Mug | GUID: 494d1072afe81fe449dc0c5b43fb5099 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Mug.prefab
+(Prb)OfficeChair | GUID: 3713613c4ffcd6945900432c53af79b8 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)OfficeChair.prefab
+(Prb)PC | GUID: a5ac041b79f79364ca8481b503332787 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)PC.prefab
+(Prb)PCCase | GUID: 3e20fca3c99e79e478de1650318e27f1 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)PCCase.prefab
+(Prb)PenHolder | GUID: 0177ee00efab698438288ebb753747ce | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)PenHolder.prefab
+(Prb)Plant1 | GUID: 09786b2145094304f8e76c50e272040f | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Plant1.prefab
+(Prb)Plant2 | GUID: 2db51a3ce7d7fe34a934d68f0c488f54 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Plant2.prefab
+(Prb)PlantBox | GUID: a2e6444451e398844bfa41ba8f0ebfb2 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)PlantBox.prefab
+(Prb)Printer | GUID: aae064ec06860f04787f3ee19de1c0c1 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Printer.prefab
+(Prb)Projector | GUID: c4769332a3574e543a8455feae3cc05d | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Projector.prefab
+(Prb)Separator | GUID: 00054b7f105fdce479315a0b18b079e7 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Separator.prefab
+(Prb)SeparatorDoor | GUID: fd9a0b6c96158cf4291ea793dcd09c5e | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)SeparatorDoor.prefab
+(Prb)Shelves1 | GUID: fa8eb2eb998ad8c489fe86794b62dfe1 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Shelves1.prefab
+(Prb)Shelves2 | GUID: 5c3e1f6875120eb49a705fe9d38e51e9 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Shelves2.prefab
+(Prb)Shelves3 | GUID: f149402989451fe4ab69bfd1ceb5124f | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Shelves3.prefab
+(Prb)SmokeDetector | GUID: 76a7e6c2e588e024d85efa115fe688c2 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)SmokeDetector.prefab
+(Prb)Sofa1 | GUID: 744fdfc5e08624943b22ba3c3e353e07 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Sofa1.prefab
+(Prb)Sofa2 | GUID: 9cf94939f3dfab54eb62e181bdc60594 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Sofa2.prefab
+(Prb)Sofa3 | GUID: 4c2b4033ea200a340bdf5dd2b0145174 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Sofa3.prefab
+(Prb)Stapler | GUID: 39ce2aae8ff6f9148acb0e82db36ee1d | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Stapler.prefab
+(Prb)TrashCan | GUID: 458271fb06e38ef4abfe60d080c61a94 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)TrashCan.prefab
+(Prb)VendingMachine | GUID: 5fab3d9a08a16ed429bbc510962997d8 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)VendingMachine.prefab
+(Prb)WaterDispenser | GUID: 135f561a417209449aa3f0e15225613e | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)WaterDispenser.prefab
+(Prb)Window | GUID: 89cfaf2600805bd4f9562f6e545966f7 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)Window.prefab
+(Prb)YogaBall | GUID: c1b661568473d8448ab9c3fa53457a08 | Assets/nappin/OfficeEssentialsPack/Prefabs/(Prb)YogaBall.prefab

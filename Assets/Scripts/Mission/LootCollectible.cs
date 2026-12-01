@@ -47,6 +47,8 @@ public class LootCollectible : MonoBehaviour
     [SerializeField] private WorldObjectiveMarker worldMarker;
     [SerializeField] private Vector3 markerOffset = new Vector3(0f, 1.15f, 0f);
     [SerializeField] private bool autoCreateWorldMarker = true;
+    [SerializeField] private bool textOnlyWorldMarker;
+    [SerializeField, Min(0.5f)] private float storyPickupDistance = 2.15f;
 
     private Collider interactionCollider;
     private MissionManager mission;
@@ -143,6 +145,30 @@ public class LootCollectible : MonoBehaviour
         if (assignedIcon != null) icon = assignedIcon;
     }
 
+    /// <summary>
+    /// Configures a story collectible placed on a separate trigger child.
+    /// visualObject is the original prefab instance and is hidden only after collection.
+    /// </summary>
+    public void ConfigureStoryCollectible(
+        string id,
+        string itemDisplayName,
+        string itemObjectiveText,
+        bool isRequired,
+        GameObject visualObject,
+        string interactionText,
+        string collectedMessage,
+        int monetaryValue = 0)
+    {
+        ConfigurePreset(id, LootPresetType.Custom, itemDisplayName, itemObjectiveText, Mathf.Max(0, monetaryValue), isRequired);
+        visualRoot = visualObject;
+        customPrompt = interactionText;
+        customGuideCollectedMessage = collectedMessage;
+        autoCreateWorldMarker = true;
+        textOnlyWorldMarker = true;
+        markerOffset = new Vector3(0f, 0.35f, 0f);
+        storyPickupDistance = 2.15f;
+    }
+
     private void OnValidate()
     {
         if (string.IsNullOrWhiteSpace(lootId))
@@ -211,32 +237,80 @@ public class LootCollectible : MonoBehaviour
                 ? new Color(1f, 0.58f, 0.14f, 1f)
                 : new Color(0.95f, 0.75f, 0.15f, 1f);
 
-            worldMarker.Configure(
-                transform,
-                markerOffset,
-                Icon,
-                DisplayName,
-                badgeColor,
-                showDist: true,
-                showLabelOnHoverOrClose: true,
-                enableScreenEdgeArrow: RequiredForExit);
+            if (textOnlyWorldMarker)
+            {
+                // Story objectives display only their name, without floating icons,
+                // distance badges, rings, or edge arrows.
+                worldMarker.ConfigureTextOnly(transform, markerOffset, DisplayName, badgeColor);
+            }
+            else
+            {
+                worldMarker.Configure(
+                    transform,
+                    markerOffset,
+                    Icon,
+                    DisplayName,
+                    badgeColor,
+                    showDist: true,
+                    showLabelOnHoverOrClose: true,
+                    enableScreenEdgeArrow: RequiredForExit);
+            }
+
             worldMarker.SetMarkerVisible(true);
         }
     }
 
     private void Update()
     {
-        if (isCollected || !playerInRange) return;
-        if (mission == null) mission = MissionManager.Instance;
+        if (isCollected) return;
+
+        if (mission == null)
+            mission = MissionManager.Instance != null
+                ? MissionManager.Instance
+                : FindFirstObjectByType<MissionManager>();
+
+        // Keep proximity detection reliable even when prefab/child trigger callbacks
+        // do not fire consistently for a CharacterController.
+        RefreshStoryPlayerProximity();
+
+        if (!playerInRange) return;
         if (mission != null && (mission.MissionCompleted || mission.MissionFailed)) return;
+        if (Time.timeScale <= 0f) return;
 
         if (mission != null && !mission.IsPrimaryActiveInteractable(this))
             return;
 
         KeyCode keyToUse = mission != null ? mission.interactKey : interactKey;
         if (Input.GetKeyDown(keyToUse) || Input.GetKeyDown(interactKey))
-        {
             Collect();
+    }
+
+    private void RefreshStoryPlayerProximity()
+    {
+        if (!textOnlyWorldMarker || mission == null || mission.player == null)
+            return;
+        if (interactionCollider == null || !interactionCollider.enabled)
+            return;
+
+        CharacterController playerController = mission.player.GetComponent<CharacterController>();
+        Vector3 playerProbe = playerController != null
+            ? playerController.bounds.center
+            : mission.player.transform.position + Vector3.up * 0.9f;
+
+        Vector3 closestPoint = interactionCollider.ClosestPoint(playerProbe);
+        float distance = Vector3.Distance(playerProbe, closestPoint);
+        float threshold = playerInRange ? storyPickupDistance + 0.35f : storyPickupDistance;
+        bool insidePickupRange = distance <= threshold;
+
+        if (insidePickupRange && !playerInRange)
+        {
+            playerInRange = true;
+            mission.RegisterInteractable(this, transform, InteractionPrompt, null, DisplayName);
+        }
+        else if (!insidePickupRange && playerInRange)
+        {
+            playerInRange = false;
+            mission.UnregisterInteractable(this);
         }
     }
 
@@ -290,7 +364,8 @@ public class LootCollectible : MonoBehaviour
         if (mission != null && mission.IsPlayer(other))
         {
             playerInRange = true;
-            mission.RegisterInteractable(this, transform, InteractionPrompt, Icon, DisplayName);
+            mission.RegisterInteractable(this, transform, InteractionPrompt,
+                textOnlyWorldMarker ? null : Icon, DisplayName);
         }
     }
 

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// Floating world-space objective/loot marker inspired by Robbery Bob.
@@ -33,7 +34,7 @@ public class WorldObjectiveMarker : MonoBehaviour
     private Image outerRingImage;
     private Image badgeBgImage;
     private Image iconImage;
-    private Text titleText;
+    private TMP_Text titleText;
     private CanvasGroup canvasGroup;
 
     private Camera cachedCamera;
@@ -81,6 +82,51 @@ public class WorldObjectiveMarker : MonoBehaviour
         ApplyVisuals();
     }
 
+    /// <summary>
+    /// Shows only the collectible's name above the object: no floating icon, ring,
+    /// distance number, or screen-edge arrow.
+    /// </summary>
+    public void ConfigureTextOnly(Transform target, Vector3 offset, string title, Color color)
+    {
+        targetTransform = target != null ? target : transform;
+        worldOffset = offset;
+        markerIcon = null;
+        markerTitle = title;
+        accentColor = color;
+        showDistance = false;
+        showTitleLabel = true;
+        showScreenEdgeIndicator = false;
+        maxLabelVisibleDistance = 12f;
+        maxIconVisibleDistance = 12f;
+        baseWorldScale = 0.0105f;
+
+        BuildWorldCanvasIfNeeded();
+        ApplyVisuals();
+
+        // Disable every marker graphic (ring, icon, badge and label background).
+        // The only visible element will be the title text itself.
+        if (worldCanvas != null)
+        {
+            Image[] markerImages = worldCanvas.GetComponentsInChildren<Image>(true);
+            foreach (Image markerImage in markerImages)
+                markerImage.enabled = false;
+        }
+
+        if (titleText != null)
+        {
+            titleText.enabled = true;
+            titleText.fontSize = 22;
+            titleText.color = Color.white;
+            titleText.alignment = TextAlignmentOptions.Midline;
+            RectTransform labelRect = titleText.transform.parent as RectTransform;
+            if (labelRect != null)
+            {
+                labelRect.sizeDelta = new Vector2(240f, 34f);
+                labelRect.anchoredPosition = new Vector2(0f, 0f);
+            }
+        }
+    }
+
     public void UpdateVisualState(Sprite newIcon, string newTitle, Color newColor)
     {
         if (newIcon != null) markerIcon = newIcon;
@@ -105,6 +151,38 @@ public class WorldObjectiveMarker : MonoBehaviour
         {
             canvasRect = worldCanvas.GetComponent<RectTransform>();
             canvasGroup = worldCanvas.GetComponent<CanvasGroup>();
+
+            // Reconnect to an already-authored marker prefab as well as markers
+            // created at runtime, so text-only mode can hide all icon graphics.
+            Transform ring = worldCanvas.transform.Find("PulseRing");
+            Transform badge = worldCanvas.transform.Find("BadgeBackground");
+            Transform label = worldCanvas.transform.Find("LabelPlate");
+
+            if (ring != null) outerRingImage = ring.GetComponent<Image>();
+            if (badge != null)
+            {
+                badgeBgImage = badge.GetComponent<Image>();
+                Transform icon = badge.Find("Icon");
+                if (icon != null) iconImage = icon.GetComponent<Image>();
+            }
+            if (label != null)
+            {
+                Transform title = label.Find("TitleText");
+                if (title != null)
+                {
+                    UnityEngine.UI.Text legacyText = title.GetComponent<UnityEngine.UI.Text>();
+                    if (legacyText != null)
+                        legacyText.enabled = false;
+
+                    titleText = title.GetComponent<TMP_Text>();
+                    if (titleText == null)
+                        titleText = title.gameObject.AddComponent<TextMeshProUGUI>();
+
+                    TMP_FontAsset font = TMP_Settings.GetFontAsset();
+                    if (font != null)
+                        titleText.font = font;
+                }
+            }
             return;
         }
 
@@ -169,15 +247,19 @@ public class WorldObjectiveMarker : MonoBehaviour
         textRect.offsetMin = new Vector2(4f, 1f);
         textRect.offsetMax = new Vector2(-4f, -1f);
 
-        titleText = textObj.AddComponent<Text>();
-        titleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        titleText.fontSize = 14;
-        titleText.fontStyle = FontStyle.Bold;
-        titleText.alignment = TextAnchor.MiddleCenter;
-        titleText.color = Color.white;
-        titleText.horizontalOverflow = HorizontalWrapMode.Overflow;
-        titleText.verticalOverflow = VerticalWrapMode.Overflow;
-        titleText.raycastTarget = false;
+        TextMeshProUGUI markerTitle = textObj.AddComponent<TextMeshProUGUI>();
+        TMP_FontAsset markerFont = TMP_Settings.GetFontAsset();
+        if (markerFont != null)
+            markerTitle.font = markerFont;
+        markerTitle.fontSize = 18;
+        markerTitle.fontStyle = FontStyles.Bold;
+        markerTitle.alignment = TextAlignmentOptions.Midline;
+        markerTitle.color = Color.white;
+        markerTitle.textWrappingMode = TextWrappingModes.NoWrap;
+        markerTitle.overflowMode = TextOverflowModes.Overflow;
+        markerTitle.extraPadding = true;
+        markerTitle.raycastTarget = false;
+        titleText = markerTitle;
     }
 
     private void ApplyVisuals()

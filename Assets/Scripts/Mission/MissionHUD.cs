@@ -57,7 +57,7 @@ public class MissionHUD : MonoBehaviour
 
         promptStyle = new GUIStyle(GUI.skin.label)
         {
-            fontSize = 18,
+            fontSize = 28,
             fontStyle = FontStyle.Bold,
             alignment = TextAnchor.MiddleCenter,
             wordWrap = true
@@ -82,12 +82,12 @@ public class MissionHUD : MonoBehaviour
 
         if (!string.IsNullOrEmpty(prompt) && !showEnd)
         {
-            float width = Mathf.Min(560f, Screen.width - 40f);
-            Rect promptRect = new Rect((Screen.width - width) * 0.5f, Screen.height - 112f, width, 54f);
+            float width = Mathf.Min(760f, Screen.width - 40f);
+            Rect promptRect = new Rect((Screen.width - width) * 0.5f, Screen.height - 120f, width, 82f);
             GUI.color = new Color(0.02f, 0.03f, 0.04f, 0.88f);
             GUI.Box(promptRect, GUIContent.none);
             GUI.color = Color.white;
-            GUI.Label(new Rect(promptRect.x + 10, promptRect.y + 5, promptRect.width - 20, promptRect.height - 10), prompt, promptStyle);
+            GUI.Label(new Rect(promptRect.x + 16, promptRect.y + 8, promptRect.width - 32, promptRect.height - 16), prompt, promptStyle);
         }
 
         if (!string.IsNullOrEmpty(feedback) && Time.unscaledTime <= feedbackUntil && !showEnd)

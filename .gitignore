@@ -24,3 +24,11 @@
 # Operating system
 .DS_Store
 Thumbs.db
+# Third-party Unity Asset Store packages (install separately from My Assets)
+/Assets/FreeOpenBuilding_1.1.2/
+/Assets/nappin/OfficeEssentialsPack/
+/Assets/AspectStudios/FREE Ground Textures/
+
+# Personal mission-guide portrait stays local by default
+/Assets/Resources/GuidePortrait.jpg
+/Assets/Resources/GuidePortrait.jpg.meta
