@@ -319,6 +319,18 @@ public static class MissionStoryLootSetup
         if (exitZone == null)
         {
             Transform exitMarker = FindSceneTransform(scene, "Mission_ExitPoint");
+            if (exitMarker == null)
+            {
+                // The imported three-level office scene has no mission exit marker.
+                // Place the extraction zone just outside the existing double entrance doors.
+                GameObject markerObject = new GameObject("Mission_ExitPoint");
+                Undo.RegisterCreatedObjectUndo(markerObject, "Create Main Entrance Exit Marker");
+                markerObject.transform.SetPositionAndRotation(
+                    new Vector3(9.98f, 0.84f, 15.55f),
+                    Quaternion.identity);
+                exitMarker = markerObject.transform;
+            }
+
             if (exitMarker != null)
             {
                 GameObject exitObject = FindSceneObject(scene, "Mission_ExitZone");
