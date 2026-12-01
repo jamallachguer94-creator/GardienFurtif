@@ -2,9 +2,8 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Plays the user's own walking and running clips for a guard.
-/// Step cadence follows NavMeshAgent velocity and loudness fades with
-/// the distance between the guard and the player.
+/// Plays the user's walking and running clips only when the player is on
+/// the same floor and within the configured short hearing distance.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(NavMeshAgent))]
@@ -15,11 +14,14 @@ public sealed class GuardFootstepAudio : MonoBehaviour
     public AudioClip walkingClip;
     public AudioClip runningClip;
 
-    [Header("Player Distance")]
-    [Tooltip("Assigned by the setup tool from MissionManager.player when available.")]
+    [Header("Same Floor And Distance")]
+    [Tooltip("Player transform used to check floor height and distance.")]
     public Transform playerTransform;
-    [Min(0.1f)] public float fullVolumeDistance = 3f;
-    [Min(1f)] public float maximumAudibleDistance = 24f;
+    [Min(0.1f)] public float maximumAudibleDistance = 3f;
+    [Tooltip("Vertical difference allowed between player and guard while treating them as on the same floor.")]
+    [Min(0.1f)] public float sameFloorVerticalTolerance = 1.5f;
+    [Tooltip("Footsteps stay clear up to this horizontal distance, then fade to silence at 3 m.")]
+    [Min(0f)] public float fullVolumeDistance = 1.25f;
     [Range(0f, 1f)] public float maximumVolume = 0.8f;
 
     [Header("Step Timing")]
@@ -87,12 +89,19 @@ public sealed class GuardFootstepAudio : MonoBehaviour
         stepTimer = interval * Random.Range(0.92f, 1.08f);
     }
 
-    /// <summary>Called by the editor setup tool when assigning the user's MP3 files.</summary>
+    /// <summary>Assigns the user's clips and enforces the requested 3 m / same-floor rule.</summary>
     public void Configure(Transform player, AudioClip walking, AudioClip running)
     {
         playerTransform = player;
         walkingClip = walking;
         runningClip = running;
+
+        // These are deliberately reset every time the setup tool is run,
+        // including for components that already existed in the scene.
+        maximumAudibleDistance = 3f;
+        sameFloorVerticalTolerance = 1.5f;
+        fullVolumeDistance = 1.25f;
+
         CacheComponents();
         ApplyAudioSourceSettings();
     }
@@ -140,19 +149,33 @@ public sealed class GuardFootstepAudio : MonoBehaviour
 
     private float CalculateDistanceGain()
     {
-        // If no player/camera can be resolved, keep the sound audible rather
-        // than silently disabling footsteps.
+        // No player reference means we cannot verify the requested conditions,
+        // so stay silent rather than playing footsteps everywhere.
         if (playerTransform == null)
-            return 1f;
-
-        float distance = Vector3.Distance(transform.position, playerTransform.position);
-        if (distance >= maximumAudibleDistance)
             return 0f;
 
-        if (distance <= fullVolumeDistance)
+        Vector3 playerPosition = playerTransform.position;
+        Vector3 guardPosition = transform.position;
+
+        // Different storeys in this office are separated by several metres.
+        // A 1.5 m vertical tolerance allows normal pivot/capsule offsets but
+        // blocks sound from guards on the floors above or below.
+        float verticalDifference = Mathf.Abs(playerPosition.y - guardPosition.y);
+        if (verticalDifference > sameFloorVerticalTolerance)
+            return 0f;
+
+        // Measure distance across the floor, not through the vertical axis.
+        Vector2 playerXZ = new Vector2(playerPosition.x, playerPosition.z);
+        Vector2 guardXZ = new Vector2(guardPosition.x, guardPosition.z);
+        float horizontalDistance = Vector2.Distance(playerXZ, guardXZ);
+
+        if (horizontalDistance >= maximumAudibleDistance)
+            return 0f;
+
+        if (horizontalDistance <= fullVolumeDistance)
             return 1f;
 
-        float t = Mathf.InverseLerp(maximumAudibleDistance, fullVolumeDistance, distance);
+        float t = Mathf.InverseLerp(maximumAudibleDistance, fullVolumeDistance, horizontalDistance);
         return t * t * (3f - 2f * t);
     }
 
