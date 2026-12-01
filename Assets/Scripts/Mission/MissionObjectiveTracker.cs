@@ -275,7 +275,7 @@ public class MissionObjectiveTracker : MonoBehaviour
                 if (font != null) lbl.font = font;
                 lbl.fontSize = 17;
                 lbl.fontStyle = FontStyles.Bold;
-                lbl.enableWordWrapping = false;
+                lbl.textWrappingMode = TextWrappingModes.NoWrap;
                 lbl.extraPadding = true;
                 lbl.alignment = TextAlignmentOptions.MidlineLeft;
 
