@@ -255,7 +255,7 @@ public class WorldObjectiveMarker : MonoBehaviour
         markerTitle.fontStyle = FontStyles.Bold;
         markerTitle.alignment = TextAlignmentOptions.Midline;
         markerTitle.color = Color.white;
-        markerTitle.enableWordWrapping = false;
+        markerTitle.textWrappingMode = TextWrappingModes.NoWrap;
         markerTitle.overflowMode = TextOverflowModes.Overflow;
         markerTitle.extraPadding = true;
         markerTitle.raycastTarget = false;
