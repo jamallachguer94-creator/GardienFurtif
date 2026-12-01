@@ -388,4 +388,24 @@ public sealed class HouseDoorInteraction : MonoBehaviour
         Transform root = other.transform.root;
         return root != null && root.CompareTag("Player");
     }
+
+    /// <summary>World-space hinge position used by the guard door adapter.</summary>
+    public Vector3 GuardDoorWorldPosition => doorTransform != null ? doorTransform.position : transform.position;
+
+    /// <summary>Allows a guard to open or close this door without simulating player input.</summary>
+    public void SetOpenFromGuard(bool open, Vector3 approachPosition)
+    {
+        if (doorTransform == null || isOpen == open)
+            return;
+
+        if (open)
+        {
+            float side = Vector3.Dot(approachPosition - transform.position, worldDoorNormal);
+            float sideSign = side >= 0f ? 1f : -1f;
+            openRotation = Quaternion.AngleAxis(signedOpeningAngle * sideSign, Vector3.up) * closedRotation;
+        }
+
+        isOpen = open;
+        RefreshPromptRegistration();
+    }
 }
