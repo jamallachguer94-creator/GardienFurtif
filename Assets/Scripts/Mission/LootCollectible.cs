@@ -362,7 +362,8 @@ public class LootCollectible : MonoBehaviour
         if (mission != null && mission.IsPlayer(other))
         {
             playerInRange = true;
-            mission.RegisterInteractable(this, transform, InteractionPrompt, Icon, DisplayName);
+            mission.RegisterInteractable(this, transform, InteractionPrompt,
+                textOnlyWorldMarker ? null : Icon, DisplayName);
         }
     }
 
