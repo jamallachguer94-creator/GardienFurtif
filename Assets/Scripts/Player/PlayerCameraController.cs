@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 /// <summary>
 /// Mouse-look camera with Third Person as the default view and V to toggle First Person.
@@ -60,7 +61,10 @@ public sealed class PlayerCameraController : MonoBehaviour
     {
         if (target == null) return;
 
-        if (lockCursorOnClick && Input.GetMouseButtonDown(0))
+        // Keep the cursor free when clicking a UI control such as the Day / Night button.
+        bool pointerOverUI = EventSystem.current != null &&
+                             EventSystem.current.IsPointerOverGameObject();
+        if (lockCursorOnClick && Input.GetMouseButtonDown(0) && !pointerOverUI)
             SetCursorLocked(true);
 
         if (Input.GetKeyDown(KeyCode.Escape))
