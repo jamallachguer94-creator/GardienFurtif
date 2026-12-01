@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// Manages the HUD Objective Tracker (Main Dossier, Dynamic Exit Objective, Loot Progress Ring & Counter,
@@ -18,15 +19,15 @@ public class MissionObjectiveTracker : MonoBehaviour
 
     [Header("Main & Exit UI References")]
     [SerializeField] private Image dossierStatusIcon;
-    [SerializeField] private Text dossierObjectiveText;
+    [SerializeField] private TMP_Text dossierObjectiveText;
     [SerializeField] private GameObject exitObjectiveRow;
     [SerializeField] private Image exitStatusIcon;
-    [SerializeField] private Text exitObjectiveText;
+    [SerializeField] private TMP_Text exitObjectiveText;
 
     [Header("Loot Tracker UI References")]
     [SerializeField] private Image lootHeaderIcon;
-    [SerializeField] private Text lootCountText;
-    [SerializeField] private Text lootStatusLabel;
+    [SerializeField] private TMP_Text lootCountText;
+    [SerializeField] private TMP_Text lootStatusLabel;
     [SerializeField] private Image lootRadialFill;
     [SerializeField] private Image lootBarFill;
     [SerializeField] private RectTransform individualLootListContainer;
@@ -34,9 +35,9 @@ public class MissionObjectiveTracker : MonoBehaviour
     [Header("Interaction Prompt & Feedback UI")]
     [SerializeField] private GameObject interactionPromptRoot;
     [SerializeField] private Image interactionPromptIcon;
-    [SerializeField] private Text interactionPromptText;
+    [SerializeField] private TMP_Text interactionPromptText;
     [SerializeField] private GameObject feedbackBannerRoot;
-    [SerializeField] private Text feedbackBannerText;
+    [SerializeField] private TMP_Text feedbackBannerText;
 
     [Header("Screen-Edge Indicator")]
     [SerializeField] private RectTransform screenEdgeIndicatorRect;
@@ -53,8 +54,8 @@ public class MissionObjectiveTracker : MonoBehaviour
         public LootCollectible Collectible;
         public GameObject RowObject;
         public Image IconImage;
-        public Text LabelText;
-        public Text ValueText;
+        public TMP_Text LabelText;
+        public TMP_Text ValueText;
     }
 
     private static readonly Color IncompleteColor = new Color(0.92f, 0.95f, 1f, 1f);
@@ -64,21 +65,21 @@ public class MissionObjectiveTracker : MonoBehaviour
 
     public void BindUIReferences(
         Image dossierImg,
-        Text dossierTxt,
+        TMP_Text dossierTxt,
         GameObject exitRow,
         Image exitImg,
-        Text exitTxt,
+        TMP_Text exitTxt,
         Image lootImg,
-        Text lootCntTxt,
-        Text lootStatLbl,
+        TMP_Text lootCntTxt,
+        TMP_Text lootStatLbl,
         Image radialFill,
         Image barFill,
         RectTransform lootListParent,
         GameObject promptRoot,
         Image promptImg,
-        Text promptTxt,
+        TMP_Text promptTxt,
         GameObject feedbackRoot,
-        Text feedbackTxt,
+        TMP_Text feedbackTxt,
         RectTransform edgeRect,
         Image edgeArrow,
         Image edgeIcon)
@@ -242,7 +243,7 @@ public class MissionObjectiveTracker : MonoBehaviour
                     Destroy(spawnedLootRows[i].RowObject);
             spawnedLootRows.Clear();
 
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            TMP_FontAsset font = TMP_Settings.GetFontAsset();
             for (int i = 0; i < allLoot.Count; i++)
             {
                 LootCollectible item = allLoot[i];
@@ -270,10 +271,13 @@ public class MissionObjectiveTracker : MonoBehaviour
                 txtRect.anchorMax = new Vector2(1f, 1f);
                 txtRect.offsetMin = new Vector2(28f, 0f);
                 txtRect.offsetMax = new Vector2(-58f, 0f);
-                Text lbl = txtObj.AddComponent<Text>();
-                lbl.font = font;
-                lbl.fontSize = 12;
-                lbl.alignment = TextAnchor.MiddleLeft;
+                TMP_Text lbl = txtObj.AddComponent<TextMeshProUGUI>();
+                if (font != null) lbl.font = font;
+                lbl.fontSize = 17;
+                lbl.fontStyle = FontStyles.Bold;
+                lbl.enableWordWrapping = false;
+                lbl.extraPadding = true;
+                lbl.alignment = TextAlignmentOptions.MidlineLeft;
 
                 GameObject valObj = new GameObject("Value");
                 valObj.transform.SetParent(rowRect, false);
@@ -282,11 +286,12 @@ public class MissionObjectiveTracker : MonoBehaviour
                 valRect.anchorMax = new Vector2(1f, 1f);
                 valRect.offsetMin = new Vector2(-56f, 0f);
                 valRect.offsetMax = new Vector2(-4f, 0f);
-                Text valTxt = valObj.AddComponent<Text>();
-                valTxt.font = font;
-                valTxt.fontSize = 11;
-                valTxt.fontStyle = FontStyle.Bold;
-                valTxt.alignment = TextAnchor.MiddleRight;
+                TMP_Text valTxt = valObj.AddComponent<TextMeshProUGUI>();
+                if (font != null) valTxt.font = font;
+                valTxt.fontSize = 15;
+                valTxt.extraPadding = true;
+                valTxt.fontStyle = FontStyles.Bold;
+                valTxt.alignment = TextAlignmentOptions.MidlineRight;
 
                 spawnedLootRows.Add(new LootRowWidgets
                 {
@@ -373,8 +378,8 @@ public class MissionObjectiveTracker : MonoBehaviour
         if (interactionPromptText != null)
         {
             interactionPromptText.fontSize = largeDoorPrompt ? 28 : 17;
-            interactionPromptText.fontStyle = FontStyle.Bold;
-            interactionPromptText.alignment = TextAnchor.MiddleCenter;
+            interactionPromptText.fontStyle = FontStyles.Bold;
+            interactionPromptText.alignment = TextAlignmentOptions.Midline;
             interactionPromptText.color = Color.white;
 
             RectTransform textRect = interactionPromptText.rectTransform;
