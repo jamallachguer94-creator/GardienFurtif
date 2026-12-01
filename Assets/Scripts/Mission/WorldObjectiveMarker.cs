@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// Floating world-space objective/loot marker inspired by Robbery Bob.
@@ -33,7 +34,7 @@ public class WorldObjectiveMarker : MonoBehaviour
     private Image outerRingImage;
     private Image badgeBgImage;
     private Image iconImage;
-    private Text titleText;
+    private TMP_Text titleText;
     private CanvasGroup canvasGroup;
 
     private Camera cachedCamera;
@@ -114,9 +115,9 @@ public class WorldObjectiveMarker : MonoBehaviour
         if (titleText != null)
         {
             titleText.enabled = true;
-            titleText.fontSize = 18;
+            titleText.fontSize = 22;
             titleText.color = Color.white;
-            titleText.alignment = TextAnchor.MiddleCenter;
+            titleText.alignment = TextAlignmentOptions.Midline;
             RectTransform labelRect = titleText.transform.parent as RectTransform;
             if (labelRect != null)
             {
@@ -167,7 +168,20 @@ public class WorldObjectiveMarker : MonoBehaviour
             if (label != null)
             {
                 Transform title = label.Find("TitleText");
-                if (title != null) titleText = title.GetComponent<Text>();
+                if (title != null)
+                {
+                    UnityEngine.UI.Text legacyText = title.GetComponent<UnityEngine.UI.Text>();
+                    if (legacyText != null)
+                        legacyText.enabled = false;
+
+                    titleText = title.GetComponent<TMP_Text>();
+                    if (titleText == null)
+                        titleText = title.gameObject.AddComponent<TextMeshProUGUI>();
+
+                    TMP_FontAsset font = TMP_Settings.GetFontAsset();
+                    if (font != null)
+                        titleText.font = font;
+                }
             }
             return;
         }
@@ -233,15 +247,19 @@ public class WorldObjectiveMarker : MonoBehaviour
         textRect.offsetMin = new Vector2(4f, 1f);
         textRect.offsetMax = new Vector2(-4f, -1f);
 
-        titleText = textObj.AddComponent<Text>();
-        titleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        titleText.fontSize = 14;
-        titleText.fontStyle = FontStyle.Bold;
-        titleText.alignment = TextAnchor.MiddleCenter;
-        titleText.color = Color.white;
-        titleText.horizontalOverflow = HorizontalWrapMode.Overflow;
-        titleText.verticalOverflow = VerticalWrapMode.Overflow;
-        titleText.raycastTarget = false;
+        TextMeshProUGUI markerTitle = textObj.AddComponent<TextMeshProUGUI>();
+        TMP_FontAsset markerFont = TMP_Settings.GetFontAsset();
+        if (markerFont != null)
+            markerTitle.font = markerFont;
+        markerTitle.fontSize = 18;
+        markerTitle.fontStyle = FontStyles.Bold;
+        markerTitle.alignment = TextAlignmentOptions.Midline;
+        markerTitle.color = Color.white;
+        markerTitle.enableWordWrapping = false;
+        markerTitle.overflowMode = TextOverflowModes.Overflow;
+        markerTitle.extraPadding = true;
+        markerTitle.raycastTarget = false;
+        titleText = markerTitle;
     }
 
     private void ApplyVisuals()
