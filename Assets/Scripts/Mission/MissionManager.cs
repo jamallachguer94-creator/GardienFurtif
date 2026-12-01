@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 /// <summary>
 /// Owns the heist objective loop: collect the main dossier, collect optional/required loot,
@@ -536,6 +537,18 @@ public class MissionManager : MonoBehaviour
         if (canvasObj.GetComponent<GraphicRaycaster>() == null)
             canvasObj.AddComponent<GraphicRaycaster>();
 
+        // The Next button must work with the mouse even when the scene has no EventSystem.
+        if (FindFirstObjectByType<EventSystem>() == null)
+        {
+            GameObject eventSystemObject = new GameObject("MissionEventSystem");
+            eventSystemObject.AddComponent<EventSystem>();
+#if ENABLE_INPUT_SYSTEM
+            eventSystemObject.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+#else
+            eventSystemObject.AddComponent<StandaloneInputModule>();
+#endif
+        }
+
         for (int i = canvasObj.transform.childCount - 1; i >= 0; i--)
             DestroyImmediate(canvasObj.transform.GetChild(i).gameObject);
 
@@ -672,65 +685,94 @@ public class MissionManager : MonoBehaviour
         vlg.childForceExpandHeight = false;
         vlg.spacing = 3f;
 
-        // 2. MISSION GUIDE CHARACTER UI (Top-Left)
+        // 2. MISSION GUIDE DIALOGUE (Bottom of screen, reference-style portrait + speech bubble)
         GameObject guideObj = CreateUIObject("MissionGuidePanel", canvasRect);
         RectTransform guideRect = guideObj.GetComponent<RectTransform>();
-        guideRect.anchorMin = new Vector2(0f, 1f);
-        guideRect.anchorMax = new Vector2(0f, 1f);
-        guideRect.pivot = new Vector2(0f, 1f);
-        guideRect.anchoredPosition = new Vector2(24f, -24f);
-        guideRect.sizeDelta = new Vector2(520f, 108f);
+        guideRect.anchorMin = new Vector2(0.5f, 0f);
+        guideRect.anchorMax = new Vector2(0.5f, 0f);
+        guideRect.pivot = new Vector2(0.5f, 0f);
+        guideRect.anchoredPosition = new Vector2(0f, 18f);
+        guideRect.sizeDelta = new Vector2(1500f, 278f);
 
         CanvasGroup guideCg = guideObj.AddComponent<CanvasGroup>();
         MissionGuideUI guide = guideObj.AddComponent<MissionGuideUI>();
 
+        // Portrait sits on the left and slightly overlaps the speech panel, like the supplied reference.
         GameObject portraitFrame = CreateUIObject("PortraitFrame", guideRect);
         RectTransform pfRect = portraitFrame.GetComponent<RectTransform>();
-        pfRect.anchorMin = new Vector2(0f, 0.5f);
-        pfRect.anchorMax = new Vector2(0f, 0.5f);
-        pfRect.pivot = new Vector2(0f, 0.5f);
-        pfRect.anchoredPosition = Vector2.zero;
-        pfRect.sizeDelta = new Vector2(96f, 96f);
+        pfRect.anchorMin = new Vector2(0f, 0f);
+        pfRect.anchorMax = new Vector2(0f, 0f);
+        pfRect.pivot = new Vector2(0f, 0f);
+        pfRect.anchoredPosition = new Vector2(0f, -4f);
+        pfRect.sizeDelta = new Vector2(250f, 278f);
         Image pfBg = portraitFrame.AddComponent<Image>();
-        pfBg.sprite = MissionIconFactory.GetIcon(MissionIconFactory.IconKind.CircleFill);
-        pfBg.color = new Color(0.06f, 0.12f, 0.20f, 0.96f);
+        pfBg.color = new Color(0.05f, 0.06f, 0.08f, 0.82f);
 
-        Image portraitImg = CreateUIIcon("PortraitImage", pfRect, Vector2.zero, new Vector2(88f, 88f), MissionIconFactory.GetIcon(MissionIconFactory.IconKind.GuidePortrait));
-        portraitImg.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-        portraitImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        Image portraitImg = CreateUIIcon("PortraitImage", pfRect, Vector2.zero, new Vector2(242f, 270f),
+            MissionIconFactory.GetIcon(MissionIconFactory.IconKind.GuidePortrait));
+        portraitImg.rectTransform.anchorMin = new Vector2(0.5f, 0f);
+        portraitImg.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+        portraitImg.rectTransform.pivot = new Vector2(0.5f, 0f);
+        portraitImg.rectTransform.anchoredPosition = new Vector2(0f, 0f);
+        portraitImg.preserveAspect = true;
 
         GameObject bubbleObj = CreateUIObject("SpeechBubble", guideRect);
         RectTransform bubbleRect = bubbleObj.GetComponent<RectTransform>();
         bubbleRect.anchorMin = new Vector2(0f, 0f);
         bubbleRect.anchorMax = new Vector2(1f, 1f);
-        bubbleRect.offsetMin = new Vector2(108f, 4f);
-        bubbleRect.offsetMax = new Vector2(0f, -4f);
+        bubbleRect.offsetMin = new Vector2(218f, 18f);
+        bubbleRect.offsetMax = new Vector2(-4f, -18f);
         Image bubbleBg = bubbleObj.AddComponent<Image>();
-        bubbleBg.color = new Color(0.05f, 0.09f, 0.15f, 0.92f);
+        bubbleBg.color = new Color(0.78f, 0.79f, 0.80f, 0.94f);
 
-        GameObject accentBar = CreateUIObject("BubbleAccent", bubbleRect);
-        RectTransform accentRect = accentBar.GetComponent<RectTransform>();
-        accentRect.anchorMin = new Vector2(0f, 0f);
-        accentRect.anchorMax = new Vector2(0f, 1f);
-        accentRect.pivot = new Vector2(0f, 0.5f);
-        accentRect.anchoredPosition = Vector2.zero;
-        accentRect.sizeDelta = new Vector2(5f, 0f);
-        Image accentImg = accentBar.AddComponent<Image>();
-        accentImg.color = new Color(0.28f, 0.78f, 1f, 1f);
+        Shadow bubbleShadow = bubbleObj.AddComponent<Shadow>();
+        bubbleShadow.effectColor = new Color(0f, 0f, 0f, 0.45f);
+        bubbleShadow.effectDistance = new Vector2(3f, -3f);
 
-        Text speakerTxt = CreateUIText("SpeakerName", bubbleRect, font, "HANDLER // FOX", 12, FontStyle.Bold, TextAnchor.UpperLeft, new Color(0.38f, 0.84f, 1f, 1f));
-        speakerTxt.rectTransform.offsetMin = new Vector2(16f, 8f);
-        speakerTxt.rectTransform.offsetMax = new Vector2(-56f, -8f);
+        Text speakerTxt = CreateUIText("SpeakerName", bubbleRect, font, "MISSION CONTROL", 15,
+            FontStyle.Bold, TextAnchor.UpperLeft, new Color(0.18f, 0.20f, 0.23f, 1f));
+        speakerTxt.rectTransform.offsetMin = new Vector2(28f, 12f);
+        speakerTxt.rectTransform.offsetMax = new Vector2(-100f, -12f);
 
-        Text guideMsgTxt = CreateUIText("DialogueMessage", bubbleRect, font, "Your mission: Find the main dossier. Search the office and collect valuable objects.", 15, FontStyle.Normal, TextAnchor.MiddleLeft, Color.white);
-        guideMsgTxt.rectTransform.offsetMin = new Vector2(16f, 10f);
-        guideMsgTxt.rectTransform.offsetMax = new Vector2(-56f, -26f);
+        Text guideMsgTxt = CreateUIText("DialogueMessage", bubbleRect, font,
+            "Your mission begins here.", 23, FontStyle.Bold, TextAnchor.MiddleLeft,
+            new Color(0.10f, 0.11f, 0.13f, 1f));
+        guideMsgTxt.rectTransform.offsetMin = new Vector2(28f, 48f);
+        guideMsgTxt.rectTransform.offsetMax = new Vector2(-106f, -54f);
+        guideMsgTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+        guideMsgTxt.verticalOverflow = VerticalWrapMode.Overflow;
+        guideMsgTxt.lineSpacing = 1.12f;
 
-        Image contextBadgeImg = CreateUIIcon("ContextObjectiveIcon", bubbleRect, new Vector2(-28f, 0f), new Vector2(36f, 36f), MissionIconFactory.GetIcon(MissionIconFactory.IconKind.Dossier));
-        contextBadgeImg.rectTransform.anchorMin = new Vector2(1f, 0.5f);
-        contextBadgeImg.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+        Image contextBadgeImg = CreateUIIcon("ContextObjectiveIcon", bubbleRect,
+            new Vector2(-90f, 28f), new Vector2(40f, 40f),
+            MissionIconFactory.GetIcon(MissionIconFactory.IconKind.Dossier));
+        contextBadgeImg.rectTransform.anchorMin = new Vector2(1f, 0f);
+        contextBadgeImg.rectTransform.anchorMax = new Vector2(1f, 0f);
+        contextBadgeImg.rectTransform.pivot = new Vector2(1f, 0f);
 
-        guide.BindUIElements(guideRect, guideCg, portraitImg, speakerTxt, guideMsgTxt, contextBadgeImg);
+        GameObject nextButtonObject = CreateUIObject("DialogueNextButton", bubbleRect);
+        RectTransform nextRect = nextButtonObject.GetComponent<RectTransform>();
+        nextRect.anchorMin = new Vector2(1f, 0.5f);
+        nextRect.anchorMax = new Vector2(1f, 0.5f);
+        nextRect.pivot = new Vector2(1f, 0.5f);
+        nextRect.anchoredPosition = new Vector2(-18f, -42f);
+        nextRect.sizeDelta = new Vector2(56f, 56f);
+        Image nextButtonImage = nextButtonObject.AddComponent<Image>();
+        nextButtonImage.color = new Color(0.30f, 0.19f, 0.10f, 1f);
+        Button nextButton = nextButtonObject.AddComponent<Button>();
+        nextButton.targetGraphic = nextButtonImage;
+        ColorBlock nextColors = nextButton.colors;
+        nextColors.highlightedColor = new Color(0.48f, 0.32f, 0.16f, 1f);
+        nextColors.pressedColor = new Color(0.18f, 0.12f, 0.08f, 1f);
+        nextButton.colors = nextColors;
+
+        Text nextButtonLabel = CreateUIText("NextArrow", nextRect, font, "▶", 24,
+            FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
+        nextButtonLabel.rectTransform.offsetMin = Vector2.zero;
+        nextButtonLabel.rectTransform.offsetMax = Vector2.zero;
+
+        guide.BindUIElements(guideRect, guideCg, portraitImg, speakerTxt, guideMsgTxt,
+            contextBadgeImg, nextButton, nextButtonLabel);
 
         // 3. INTERACTION PROMPT & FEEDBACK BANNERS
         GameObject promptRoot = CreateUIObject("InteractionPromptBanner", canvasRect);
