@@ -106,6 +106,89 @@ public static class StoryCollectiblesSetup
         EditorUtility.DisplayDialog("Story Collectibles Audit", message, "OK");
     }
 
+    [MenuItem("Tools/Gardien Furtif/Mission/Story/03 - Create Story Mission Manager (Dialogue + Loot)")]
+    public static void CreateStoryMissionManager()
+    {
+        Scene scene = SceneManager.GetActiveScene();
+        if (!scene.IsValid() || !scene.isLoaded)
+        {
+            EditorUtility.DisplayDialog("Story Mission Manager",
+                "Open the Office_Heist scene before creating the story manager.", "OK");
+            return;
+        }
+
+        GameObject player = FindStoryPlayer();
+        if (player == null)
+        {
+            EditorUtility.DisplayDialog("Story Mission Manager",
+                "I could not find the player. Expected a GameObject named Ch32_Player or Player, or an object tagged Player.\n\nNothing was created. Check the player in the Hierarchy and try again.",
+                "OK");
+            return;
+        }
+
+        GameObject managerObject = FindSceneObject("_MissionManager");
+        if (managerObject == null)
+        {
+            managerObject = new GameObject("_MissionManager");
+            Undo.RegisterCreatedObjectUndo(managerObject, "Create Story Mission Manager");
+        }
+
+        MissionManager manager = managerObject.GetComponent<MissionManager>();
+        if (manager == null)
+            manager = Undo.AddComponent<MissionManager>(managerObject);
+
+        if (managerObject.GetComponent<MissionHUD>() == null)
+            Undo.AddComponent<MissionHUD>(managerObject);
+
+        Undo.RecordObject(manager, "Assign story player and loot rules");
+        manager.player = player;
+        manager.RequireAllLootBeforeExit = false;
+
+        EditorUtility.SetDirty(manager);
+        EditorSceneManager.MarkSceneDirty(scene);
+        Selection.activeGameObject = managerObject;
+
+        EditorUtility.DisplayDialog("Story Mission Manager Created",
+            "The story MissionManager is ready.\n\n" +
+            "When you press Play, it will create the mission dialogue UI and discover the four configured collectibles.\n\n" +
+            "IMPORTANT: the main dossier pickup and exit zone are not configured yet. We will add their real positions after deciding where they belong. This setup does not create fake markers or change the house.",
+            "OK");
+    }
+
+    private static GameObject FindStoryPlayer()
+    {
+        GameObject player = GameObject.Find("Ch32_Player");
+        if (player != null) return player;
+
+        player = GameObject.Find("Player");
+        if (player != null) return player;
+
+        try
+        {
+            return GameObject.FindGameObjectWithTag("Player");
+        }
+        catch (UnityException)
+        {
+            return null;
+        }
+    }
+
+    private static GameObject FindSceneObject(string objectName)
+    {
+        Transform[] all = Resources.FindObjectsOfTypeAll<Transform>();
+        foreach (Transform candidate in all)
+        {
+            if (candidate == null ||
+                candidate.name != objectName ||
+                !candidate.gameObject.scene.IsValid() ||
+                candidate.gameObject.scene != SceneManager.GetActiveScene())
+                continue;
+
+            return candidate.gameObject;
+        }
+        return null;
+    }
+
     [MenuItem("Tools/Gardien Furtif/Mission/Story/02 - Configure Story Collectibles")]
     public static void Configure()
     {
