@@ -119,6 +119,10 @@ public sealed class GuardDoor : MonoBehaviour
             if (agent == null || !agent.isActiveAndEnabled || !agent.isOnNavMesh)
                 continue;
 
+            // Only security guards should operate these doors; ignore any other agent.
+            if (agent.GetComponentInParent<GuardClassFSM>() == null)
+                continue;
+
             Vector3 guardPosition = agent.transform.position;
             if (Mathf.Abs(guardPosition.y - doorPosition.y) > maxHeightDifference)
                 continue;
