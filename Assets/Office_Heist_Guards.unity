@@ -203,17 +203,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1873684773676680207, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &34539657 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161218572615079, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 34539655}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &34539659
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -226,8 +215,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 34539657}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &34539660
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -386,17 +378,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1874447173362741691, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &72168400 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161217338959213, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 72168398}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &72168402
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -409,8 +390,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 72168400}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &72168403
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -468,17 +452,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1873542579504147305, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &141538151 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161218029447764, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 141538149}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &141538153
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -491,9 +464,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 141538151}
-  - {fileID: 317537580}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &141538154
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1049,17 +1024,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1875259775736363093, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &317537580 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161217143255992, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 317537578}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!65 &317537582
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1190,8 +1154,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 413111944}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!114 &413111944
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1544,17 +1511,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1873888421992294273, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &497946270 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161218521917545, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 497946268}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &497946272
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1567,8 +1523,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 497946270}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &497946273
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1595,17 +1554,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1874043867631571507, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &549821032 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161218362186009, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 549821030}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &549821034
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1618,8 +1566,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 549821032}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &549821035
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1646,17 +1597,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1873703475732132511, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &572798780 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161218593759451, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 572798778}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &572798782
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1669,8 +1609,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 572798780}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &572798783
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1796,17 +1739,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1874437463949195485, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &693712940 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161218585557747, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 693712938}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &693712942
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1819,8 +1751,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 693712940}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &693712943
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1971,17 +1906,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1873769202101906537, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &754270797 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161218246072202, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 754270795}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &754270799
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1994,8 +1918,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 754270797}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &754270800
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2022,17 +1949,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1874581780878156349, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &832283826 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161217135212626, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 832283824}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &832283828
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2045,8 +1961,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 832283826}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &832283829
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2076,6 +1995,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1354423276548055008, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1873497997933595211, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 2147483643
@@ -2675,17 +2598,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1875279496517820723, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &914746579 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161217466263988, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 914746577}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &914746581
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2698,8 +2610,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 914746579}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &914746582
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2961,17 +2876,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1874491472620457497, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1121253961 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161216652426387, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1121253959}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &1121253963
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2984,8 +2888,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 1121253961}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &1121253964
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -3312,17 +3219,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1874429377701944541, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1188355312 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161217647803597, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1188355310}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &1188355314
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3335,8 +3231,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 1188355312}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &1188355315
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -3765,17 +3664,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1873829574411666721, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1406546084 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161218365322039, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1406546082}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &1406546086
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3788,8 +3676,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 1406546084}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &1406546087
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -4067,17 +3958,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1873780772852719505, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1516571349 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161216783029497, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1516571347}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &1516571351
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4090,8 +3970,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 1516571349}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &1516571352
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -4130,8 +4013,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 1589827712}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!114 &1589827712
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5181,17 +5067,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1874423991053781801, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
   m_PrefabInstance: {fileID: 860344125}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &2022966761 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1875161218595718691, guid: 2f9ac039a10be514dbfc03631d59a9c0, type: 3}
-  m_PrefabInstance: {fileID: 860344125}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2022966759}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd6de038802b5c743bdd6aec2153b03e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &2022966763
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5204,8 +5079,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10763d069a508c644b284033696546cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardDoor
-  leaves:
-  - {fileID: 2022966761}
+  openDistance: 2.4
+  keepOpenDistance: 3
+  closeDelay: 0.8
+  scanInterval: 0.1
+  maxHeightDifference: 1.8
 --- !u!65 &2022966764
 BoxCollider:
   m_ObjectHideFlags: 0
