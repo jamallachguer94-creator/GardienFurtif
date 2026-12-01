@@ -103,7 +103,7 @@ public static class GuardFootstepAudioSetupEditor
             "Configured " + componentsConfigured + " guards using your MP3 files.\n\n" +
             "Walking: " + walkingClip.name + "\n" +
             "Running: " + runningClip.name + "\n\n" +
-            "Volume fades by player distance (full volume nearby, inaudible beyond 24 m).\n" +
+            "Footsteps play only on the same floor and within 3 m; outside that range they are silent.\n" +
             "Save the test scene with Ctrl+S, then test in Play Mode.",
             "OK");
     }
