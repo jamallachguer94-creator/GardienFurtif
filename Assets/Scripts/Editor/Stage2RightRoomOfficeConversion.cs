@@ -248,7 +248,7 @@ public static class Stage2RightRoomOfficeConversion
         Undo.CollapseUndoOperations(undoGroup);
 
         EditorUtility.DisplayDialog("Secret Director Office Created",
-            "Stage_2_rightRoom has been converted into the Secret Director Office.\n\n" +
+            "The kitchen area inside Stage_2_rightRoom has been converted into the Secret Director Office.\n\n" +
             $"Office prefabs instantiated: {prefabCount}\n" +
             "Assets used: " + (used.Count > 0 ? string.Join(", ", used.Distinct()) : "procedural fallback models") +
             "\n\nOriginal room furniture is kept inactive. Use menu 03 to restore it.",
@@ -663,7 +663,7 @@ public static class Stage2RightRoomOfficeConversion
         float bookDepth = Mathf.Clamp(Mathf.Min(shelfBounds.size.x, shelfBounds.size.z) * 0.55f, 0.10f, 0.19f);
         float rowStart = (alongX ? shelfBounds.min.x : shelfBounds.min.z) +
                          (alongX ? shelfBounds.size.x : shelfBounds.size.z) * 0.12f;
-        float yBase = floorY + 0.22f;
+        float yBase = floorY + 0.16f;
 
         for (int row = 0; row < 5; row++)
         {
@@ -671,7 +671,7 @@ public static class Stage2RightRoomOfficeConversion
             {
                 float offset = rowStart + col * (span / 7f) + bookWidth * 0.5f;
                 Vector3 position = alongX
-                    ? new Vector3(offset, yBase + row * 0.37f + 0.16f, shelfBounds.center.z)
+                    ? new Vector3(offset, yBase + row * 0.35f + 0.15f, shelfBounds.center.z)
                     : new Vector3(shelfBounds.center.x, yBase + row * 0.37f + 0.16f, offset);
 
                 GameObject book = GameObject.CreatePrimitive(PrimitiveType.Cube);
