@@ -6,14 +6,46 @@
 
 **Infiltrate. Stay unseen. Secure the objectives. Escape.**
 
-<p>
-  <img src="Videos/Gardien-Furtif-Cover.png" alt="Gardien Furtif project cover" width="760">
-</p>
+## Gameplay Gallery
 
-<p>
-  <a href="Videos/Gardien-Furtif-Demo-1.mp4">Gameplay Demo 1</a>
+<table>
+  <tr>
+    <td width="50%">
+      <a href="Videos/Screenshots/01-guard-patrol.webp">
+        <img src="Videos/Screenshots/01-guard-patrol.webp" alt="Security guard patrolling an office corridor" width="100%">
+      </a>
+      <p align="center"><strong>01 · Guard Patrol</strong><br>NavMesh-based guard patrol inside the office.</p>
+    </td>
+    <td width="50%">
+      <a href="Videos/Screenshots/02-mission-completed.webp">
+        <img src="Videos/Screenshots/02-mission-completed.webp" alt="Mission completed results screen" width="100%">
+      </a>
+      <p align="center"><strong>02 · Mission Completed</strong><br>Mission results, required loot, and completion status.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <a href="Videos/Screenshots/03-night-infiltration.webp">
+        <img src="Videos/Screenshots/03-night-infiltration.webp" alt="Player exploring the office exterior at night using a flashlight" width="100%">
+      </a>
+      <p align="center"><strong>03 · Night Infiltration</strong><br>Night environment and player flashlight.</p>
+    </td>
+    <td width="50%">
+      <a href="Videos/Screenshots/04-loot-collection.webp">
+        <img src="Videos/Screenshots/04-loot-collection.webp" alt="Mission control feedback after securing the PC Case" width="100%">
+      </a>
+      <p align="center"><strong>04 · Loot Collection</strong><br>Collecting a required mission item.</p>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <strong>Gameplay Videos:</strong>
+  <a href="Videos/Gardien-Furtif-Demo-1.mp4">Demo 1</a>
   ·
-  <a href="Videos/Gardien-Furtif-Demo-2.mp4">Gameplay Demo 2</a>
+  <a href="Videos/Gardien-Furtif-Demo-2.mp4">Demo 2</a>
+  ·
+  <a href="Videos/Gardien-Furtif-Cover.png">Project Cover</a>
 </p>
 
 <p>
