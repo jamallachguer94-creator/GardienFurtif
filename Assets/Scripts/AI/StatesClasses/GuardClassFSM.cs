@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -15,14 +16,18 @@ public class GuardClassFSM : MonoBehaviour
     [SerializeField] private float patrolSpeed = 2f;
     [SerializeField] private float waitTimeAtPoint = 1.5f;
 
-    [Header("Suspicious (turn toward the noise)")]
+    [Header("Suspicious (noise or uncertain visual contact)")]
     [SerializeField] private float suspiciousDuration = 3f;
+    [Tooltip("Visual exposure required before a guard becomes suspicious. Full identification takes longer in VisionSensor.")]
+    [SerializeField, Range(0.01f, 0.9f)] private float suspiciousDetectionThreshold = 0.2f;
     [SerializeField] private float turnSpeed = 180f;
 
     [Header("Chase")]
     [SerializeField] private float chaseSpeed = 4.5f;
     [SerializeField] private float repathInterval = 0.2f;
     [SerializeField] private float catchDistance = 1.2f;
+    [Tooltip("Prevents a guard from catching the player through another floor.")]
+    [SerializeField, Min(0.1f)] private float maxVerticalCatchDistance = 1.4f;
 
     [Header("Search")]
     [SerializeField] private float searchSpeed = 3f;
@@ -44,10 +49,12 @@ public class GuardClassFSM : MonoBehaviour
     public float PatrolSpeed => patrolSpeed;
     public float WaitTimeAtPoint => waitTimeAtPoint;
     public float SuspiciousDuration => suspiciousDuration;
+    public float SuspiciousDetectionThreshold => suspiciousDetectionThreshold;
     public float TurnSpeed => turnSpeed;
     public float ChaseSpeed => chaseSpeed;
     public float RepathInterval => repathInterval;
     public float CatchDistance => catchDistance;
+    public float MaxVerticalCatchDistance => maxVerticalCatchDistance;
     public float SearchSpeed => searchSpeed;
     public int SearchPointCount => searchPointCount;
     public float SearchRadius => searchRadius;
@@ -108,6 +115,17 @@ public class GuardClassFSM : MonoBehaviour
                 patrolPoints[i] = patrolRoute.GetChild(i);
         }
 
+        if (patrolPoints != null)
+        {
+            List<Transform> validPoints = new List<Transform>(patrolPoints.Length);
+            for (int i = 0; i < patrolPoints.Length; i++)
+            {
+                if (patrolPoints[i] != null)
+                    validPoints.Add(patrolPoints[i]);
+            }
+            patrolPoints = validPoints.ToArray();
+        }
+
         if (patrolPoints == null || patrolPoints.Length == 0)
         {
             Debug.LogError($"GuardClassFSM on {name}: assign a Patrol Route (or Patrol Points).", this);
@@ -126,8 +144,14 @@ public class GuardClassFSM : MonoBehaviour
         // Seeing the player beats everything (except being already in Chase).
         if (Vision.IsSeeing && current != Chase)
         {
-            ChangeState(Chase, $"saw player at {Vision.LastSeenDistance:F1} m");
+            ChangeState(Chase, $"identified player at {Vision.LastSeenDistance:F1} m");
             AlertManager.Report(Vision.LastSeenPosition, gameObject); // tell the other guards
+        }
+        else if (current != Chase && current != Suspicious && !Vision.IsSeeing &&
+                 Vision.DetectionProgress >= suspiciousDetectionThreshold)
+        {
+            NoisePosition = Vision.LastSeenPosition;
+            ChangeState(Suspicious, $"noticed movement ({Vision.DetectionProgress:P0} visual awareness)");
         }
 
         current.Tick();
@@ -200,26 +224,56 @@ public class GuardClassFSM : MonoBehaviour
 
     public void GoToNextPatrolPoint()
     {
+        if (patrolPoints == null || patrolPoints.Length == 0)
+            return;
+
         PatrolIndex = (PatrolIndex + 1) % patrolPoints.Length;
-        Agent.SetDestination(patrolPoints[PatrolIndex].position);
+        if (Agent == null || !Agent.enabled || !Agent.isOnNavMesh)
+        {
+            Debug.LogWarning($"[GuardClassFSM] {name}: cannot follow patrol route because its NavMeshAgent is not on a NavMesh.", this);
+            return;
+        }
+
+        if (!Agent.SetDestination(patrolPoints[PatrolIndex].position))
+        {
+            Debug.LogWarning($"[GuardClassFSM] {name}: NavMeshAgent rejected patrol destination {patrolPoints[PatrolIndex].name}.", this);
+            return;
+        }
+
         Debug.Log($"[FSM-v2] {name}: going to patrol point {PatrolIndex + 1}/{patrolPoints.Length} (floor y={patrolPoints[PatrolIndex].position.y:F1})");
     }
 
     public bool HasArrived()
     {
-        return !Agent.pathPending && Agent.remainingDistance <= Agent.stoppingDistance;
+        if (Agent == null || !Agent.enabled || !Agent.isOnNavMesh || Agent.pathPending)
+            return false;
+
+        if (Agent.hasPath && Agent.pathStatus == NavMeshPathStatus.PathInvalid)
+            return false;
+
+        return Agent.remainingDistance <= Mathf.Max(Agent.stoppingDistance, 0.05f);
+    }
+
+    public bool IsWithinCatchRange(Vector3 targetPosition)
+    {
+        float verticalDistance = Mathf.Abs(transform.position.y - targetPosition.y);
+        return verticalDistance <= maxVerticalCatchDistance &&
+               FlatDistance(transform.position, targetPosition) <= catchDistance;
     }
 
     public int FindNearestPatrolPoint()
     {
-        int best = 0;
+        int best = -1;
         float bestSqr = float.MaxValue;
         for (int i = 0; i < patrolPoints.Length; i++)
         {
+            if (patrolPoints[i] == null)
+                continue;
+
             float sqr = (patrolPoints[i].position - transform.position).sqrMagnitude;
             if (sqr < bestSqr) { bestSqr = sqr; best = i; }
         }
-        return best;
+        return best >= 0 ? best : 0;
     }
 
     public static float FlatDistance(Vector3 a, Vector3 b)

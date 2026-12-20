@@ -1,29 +1,113 @@
 using System;
 using UnityEngine;
 
-// Hears noises: only those whose radius reaches this guard.
+/// <summary>
+/// Receives player and environment noise events. Nearby geometry attenuates
+/// sound instead of making every wall an absolute sound barrier.
+/// </summary>
 public class HearingSensor : MonoBehaviour
 {
-    [SerializeField] private float hearingMultiplier = 1f; // 1 = normal ears, 0.5 = half as sensitive
+    [Header("Hearing")]
+    [SerializeField, Min(0f)] private float hearingMultiplier = 1f;
+
+    [Header("Sound Occlusion")]
+    [SerializeField] private bool useOcclusion = true;
+    [SerializeField] private LayerMask occlusionMask = ~0;
+    [SerializeField, Range(0.05f, 1f)] private float transmissionPerObstacle = 0.7f;
+    [SerializeField, Min(0f)] private float earHeight = 1.4f;
+    [SerializeField, Min(0f)] private float noiseSourceHeight = 0.75f;
+    [SerializeField, Range(1, 16)] private int maximumOccluders = 4;
+
+    [Header("Diagnostics")]
+    [SerializeField] private bool logNoiseDebug;
 
     public event Action<Vector3> NoiseHeard;
 
-    private void OnEnable()  { NoiseSystem.NoiseEmitted += OnNoise; }
-    private void OnDisable() { NoiseSystem.NoiseEmitted -= OnNoise; }
+    // Reused for every noise event; no per-event RaycastHit array allocation.
+    private readonly RaycastHit[] occlusionHits = new RaycastHit[16];
+
+    private void OnEnable()
+    {
+        NoiseSystem.NoiseEmitted += OnNoise;
+    }
+
+    private void OnDisable()
+    {
+        NoiseSystem.NoiseEmitted -= OnNoise;
+    }
+
+    private void OnValidate()
+    {
+        hearingMultiplier = Mathf.Max(0f, hearingMultiplier);
+        maximumOccluders = Mathf.Clamp(maximumOccluders, 1, occlusionHits.Length);
+    }
 
     private void OnNoise(NoiseEvent noise)
     {
-        float distance = Vector3.Distance(transform.position, noise.Position);
-        float reach = noise.Radius * hearingMultiplier;
+        if (noise.Radius <= 0f || float.IsNaN(noise.Radius) || float.IsInfinity(noise.Radius))
+            return;
 
-        if (distance <= reach)
+        Vector3 earPosition = transform.position + Vector3.up * earHeight;
+        Vector3 sourcePosition = noise.Position + Vector3.up * noiseSourceHeight;
+        Vector3 toSource = sourcePosition - earPosition;
+        float distance = toSource.magnitude;
+        if (distance <= 0.01f)
         {
-            Debug.Log($"[HearingSensor] {name}: HEARD noise at {distance:F1} m (radius {reach:F1} m)");
             NoiseHeard?.Invoke(noise.Position);
+            return;
         }
-        else
+
+        float effectiveRadius = noise.Radius * hearingMultiplier;
+        if (effectiveRadius <= 0f)
+            return;
+
+        int blockerCount = useOcclusion
+            ? CountSoundBlockers(earPosition, toSource, distance)
+            : 0;
+
+        for (int i = 0; i < blockerCount; i++)
+            effectiveRadius *= transmissionPerObstacle;
+
+        bool heard = distance <= effectiveRadius;
+        if (logNoiseDebug)
         {
-            Debug.Log($"[HearingSensor] {name}: ignored noise at {distance:F1} m (radius {reach:F1} m)");
+            string result = heard ? "heard" : "ignored";
+            Debug.Log($"[HearingSensor] {name}: {result} noise at {distance:F1} m (effective radius {effectiveRadius:F1} m, occluders {blockerCount})", this);
         }
+
+        if (heard)
+            NoiseHeard?.Invoke(noise.Position);
     }
+
+    private int CountSoundBlockers(Vector3 origin, Vector3 toSource, float distance)
+    {
+        int hitCount = Physics.RaycastNonAlloc(
+            origin,
+            toSource / distance,
+            occlusionHits,
+            distance,
+            occlusionMask,
+            QueryTriggerInteraction.Ignore);
+
+        int blockers = 0;
+        for (int i = 0; i < hitCount && blockers < maximumOccluders; i++)
+        {
+            Collider hitCollider = occlusionHits[i].collider;
+            if (hitCollider == null)
+                continue;
+
+            Transform hitTransform = hitCollider.transform;
+
+            // The guard's own body and the noise-emitting player are not obstacles.
+            if (hitTransform == transform || hitTransform.IsChildOf(transform))
+                continue;
+            if (hitCollider.GetComponentInParent<NoiseEmitter>() != null)
+                continue;
+
+            blockers++;
+        }
+
+        return blockers;
+    }
+
 }

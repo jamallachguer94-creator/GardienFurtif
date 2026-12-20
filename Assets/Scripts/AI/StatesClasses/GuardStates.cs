@@ -66,6 +66,10 @@ public class SuspiciousState : IState
 
     public void Tick()
     {
+        // Keep turning toward the most recent glimpse while the player remains visible.
+        if (guard.Vision.DetectionProgress > 0.01f)
+            guard.NoisePosition = guard.Vision.LastSeenPosition;
+
         Vector3 dir = guard.NoisePosition - guard.transform.position;
         dir.y = 0f;
         if (dir.sqrMagnitude > 0.01f)
@@ -123,11 +127,11 @@ public class ChaseState : IState
             guard.Agent.SetDestination(guard.Vision.LastSeenPosition);
         }
 
-        if (!caughtRaised &&
-            GuardClassFSM.FlatDistance(guard.transform.position, guard.Vision.LastSeenPosition) <= guard.CatchDistance)
+        if (!caughtRaised && guard.IsWithinCatchRange(guard.Vision.LastSeenPosition))
         {
             caughtRaised = true;
-            Debug.Log($"[FSM-v2] {guard.name}: player caught! (catchDistance={guard.CatchDistance}, flat distance={GuardClassFSM.FlatDistance(guard.transform.position, guard.Vision.LastSeenPosition):F2})");
+            float verticalDistance = Mathf.Abs(guard.transform.position.y - guard.Vision.LastSeenPosition.y);
+            Debug.Log($"[FSM-v2] {guard.name}: player caught! (horizontal={GuardClassFSM.FlatDistance(guard.transform.position, guard.Vision.LastSeenPosition):F2} m, vertical={verticalDistance:F2} m)");
             guard.RaisePlayerCaught();
         }
     }
