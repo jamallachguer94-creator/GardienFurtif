@@ -16,8 +16,10 @@ public class GuardClassFSM : MonoBehaviour
     [SerializeField] private float patrolSpeed = 2f;
     [SerializeField] private float waitTimeAtPoint = 1.5f;
 
-    [Header("Suspicious (turn toward the noise)")]
+    [Header("Suspicious (noise or uncertain visual contact)")]
     [SerializeField] private float suspiciousDuration = 3f;
+    [Tooltip("Visual exposure required before a guard becomes suspicious. Full identification takes longer in VisionSensor.")]
+    [SerializeField, Range(0.01f, 0.9f)] private float suspiciousDetectionThreshold = 0.2f;
     [SerializeField] private float turnSpeed = 180f;
 
     [Header("Chase")]
@@ -47,6 +49,7 @@ public class GuardClassFSM : MonoBehaviour
     public float PatrolSpeed => patrolSpeed;
     public float WaitTimeAtPoint => waitTimeAtPoint;
     public float SuspiciousDuration => suspiciousDuration;
+    public float SuspiciousDetectionThreshold => suspiciousDetectionThreshold;
     public float TurnSpeed => turnSpeed;
     public float ChaseSpeed => chaseSpeed;
     public float RepathInterval => repathInterval;
@@ -141,8 +144,14 @@ public class GuardClassFSM : MonoBehaviour
         // Seeing the player beats everything (except being already in Chase).
         if (Vision.IsSeeing && current != Chase)
         {
-            ChangeState(Chase, $"saw player at {Vision.LastSeenDistance:F1} m");
+            ChangeState(Chase, $"identified player at {Vision.LastSeenDistance:F1} m");
             AlertManager.Report(Vision.LastSeenPosition, gameObject); // tell the other guards
+        }
+        else if (current != Suspicious &&
+                 Vision.DetectionProgress >= suspiciousDetectionThreshold)
+        {
+            NoisePosition = Vision.LastSeenPosition;
+            ChangeState(Suspicious, $"noticed movement ({Vision.DetectionProgress:P0} visual awareness)");
         }
 
         current.Tick();
