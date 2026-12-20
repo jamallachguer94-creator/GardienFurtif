@@ -311,20 +311,24 @@ The main folders are organized as follows:
 Use this checklist when validating the project in the Unity Editor. Items should be marked only after they have been tested on the current project version.
 
 - [ ] Project opens with Unity <code>6000.3.24f1</code> and packages resolve.
-- [ ] The integrated gameplay scene opens without missing critical references.
+- [x] The integrated gameplay scene opens without missing critical references. *(opens; ~25 missing prefab instances come from the excluded asset packs, see Known Setup Notes)*
 - [ ] Player movement, sprinting, and crouching work as expected.
 - [ ] Third-person and first-person camera switching works.
 - [ ] Door interaction works using **E**.
 - [ ] Required and optional mission items update the objective tracker correctly.
-- [ ] Guards follow their patrol routes using NavMesh.
+- [x] Guards follow their patrol routes using NavMesh.
 - [ ] Guard vision respects distance, angle, and line-of-sight obstruction.
 - [ ] Guard hearing reacts only to noise events within the configured radius.
-- [ ] Guard alerts can be shared with other guards.
-- [ ] Being caught triggers the mission failure flow.
+- [x] Guard alerts can be shared with other guards.
+- [x] Being caught triggers the mission failure flow.
 - [ ] The flashlight can be toggled using **F**.
 - [ ] Day / Night can be changed using **N** and the UI button.
 - [ ] The mission completion and exit requirements behave correctly.
-- [ ] The Unity Console has been checked for errors and relevant warnings.
+- [x] The Unity Console has been checked for errors and relevant warnings. *(no script errors in the run below)*
+
+### Last verified run
+
+Checked in the Unity Editor (6000.3.28f1, a newer patch than the project's 6000.3.24f1) with `Office_Heist_AI_Test`: the project compiled with 0 errors. In Play Mode all four guards started on their routes. With the player placed in front of Guard_1, the log showed one `Patrol -> Suspicious -> Chase` sequence, a single alert that sent the other three guards to `Search`, and a catch that failed the mission. Not yet re-checked: movement/camera feel, doors, loot and exit flow, flashlight, day/night, and a standalone build.
 
 ## Running the Project Audit
 
