@@ -16,8 +16,10 @@ public class GuardEnumFSM : MonoBehaviour
     [SerializeField] private float patrolSpeed = 2f;
     [SerializeField] private float waitTimeAtPoint = 1.5f;
 
-    [Header("Suspicious (turn toward the noise)")]
+    [Header("Suspicious (noise or uncertain visual contact)")]
     [SerializeField] private float suspiciousDuration = 3f;
+    [Tooltip("Visual exposure required before a guard becomes suspicious.")]
+    [SerializeField, Range(0.01f, 0.9f)] private float suspiciousDetectionThreshold = 0.2f;
     [SerializeField] private float turnSpeed = 180f; // degrees per second
 
     [Header("Chase")]
@@ -104,7 +106,14 @@ public class GuardEnumFSM : MonoBehaviour
     {
         // Seeing the player beats everything (except being already in Chase).
         if (vision.IsSeeing && currentState != GuardState.Chase)
-            ChangeState(GuardState.Chase, $"saw player at {vision.LastSeenDistance:F1} m");
+            ChangeState(GuardState.Chase, $"identified player at {vision.LastSeenDistance:F1} m");
+        else if (currentState != GuardState.Suspicious &&
+                 vision.DetectionProgress >= suspiciousDetectionThreshold)
+        {
+            noisePosition = vision.LastSeenPosition;
+            ChangeState(GuardState.Suspicious,
+                $"noticed movement ({vision.DetectionProgress:P0} visual awareness)");
+        }
 
         switch (currentState)
         {
