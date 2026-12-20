@@ -228,7 +228,7 @@ public static class GardienFurtifProjectAudit
 
         EditorUtility.DisplayDialog(
             "Gardien Furtif — Project Audit",
-            "Errors: " + errors + "\\nWarnings: " + warnings + "\\n\\nThe full audit report is available in the Unity Console.",
+            "Errors: " + errors + "\nWarnings: " + warnings + "\n\nThe full audit report is available in the Unity Console.",
             "OK");
     }
 
