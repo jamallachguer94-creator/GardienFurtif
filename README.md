@@ -1,109 +1,319 @@
-# Gardien Furtif
+<div align="center">
 
-**Gardien Furtif** is a first-person / third-person stealth-heist game prototype built with **Unity 6.3 LTS**. The player infiltrates a multi-level office, collects mission objectives, avoids security guards, and reaches the extraction point.
+# GARDIEN FURTIF
 
-The project combines player movement, camera switching, interactive doors, mission objectives, guard AI, a flashlight, and a day/night system.
+### A Unity 6 stealth-heist game prototype
+
+**Infiltrate. Stay unseen. Secure the objectives. Escape.**
+
+<p>
+  <img src="Videos/Gardien-Furtif-Cover.png" alt="Gardien Furtif project cover" width="760">
+</p>
+
+<p>
+  <a href="Videos/Gardien-Furtif-Demo-1.mp4">Gameplay Demo 1</a>
+  ·
+  <a href="Videos/Gardien-Furtif-Demo-2.mp4">Gameplay Demo 2</a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Unity-6000.3.24f1-black?logo=unity" alt="Unity version">
+  <img src="https://img.shields.io/badge/Language-C%23-239120?logo=csharp&logoColor=white" alt="C sharp">
+  <img src="https://img.shields.io/badge/AI_Navigation-2.0.17-blue" alt="AI Navigation">
+  <img src="https://img.shields.io/badge/Input_System-1.20.0-orange" alt="Input System">
+  <img src="https://img.shields.io/badge/Project-Academic%20Prototype-lightgrey" alt="Academic prototype">
+</p>
+
+</div>
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Gameplay](#gameplay)
+- [Main Features](#main-features)
+- [Controls](#controls)
+- [Technical Architecture](#technical-architecture)
+- [Technology Stack](#technology-stack)
+- [Getting Started](#getting-started)
+- [Building the Project](#building-the-project)
+- [Project Structure](#project-structure)
+- [Testing Checklist](#testing-checklist)
+- [Known Setup Notes](#known-setup-notes)
+- [Team](#team)
+
+## Overview
+
+**Gardien Furtif** is a first-person / third-person stealth-heist game prototype developed with **C# and Unity 6.3 LTS**.
+
+The player must infiltrate a guarded building, complete a set of mission objectives, avoid security guards, and reach the extraction point. The experience combines character movement, stealth mechanics, guard AI, interactive environments, objective tracking, and mission progression.
+
+The project focuses on the implementation and integration of gameplay systems, especially AI navigation, perception, state-driven behaviour, player interaction, and objective management.
+
+> **Project context:** C# and Unity academic project — ENSAM Casablanca, 2026–2027.
 
 ## Gameplay
 
-The current integrated gameplay scene is:
+The main gameplay loop is built around preparation, infiltration, objective collection, and escape:
 
-`Assets/Scenes/Office_Heist_AI_Test.unity`
+1. Read the opening mission briefing.
+2. Explore the building and avoid the security guards.
+3. Find and collect the required mission objectives.
+4. Collect optional loot for an additional challenge.
+5. Reach the exit and complete the mission without being caught.
 
-Open this scene in Unity and press **Play** to test the integrated gameplay.
+### Mission Objectives
 
-## Video demonstrations
+The current story-loot setup contains the following items:
 
-The project demonstration videos are stored in the repository's root-level `Videos/` folder (outside Unity's `Assets` folder).
-
-- [Gameplay demonstration 1](Videos/Gardien-Furtif-Demo-1.mp4)
-- [Gameplay demonstration 2](Videos/Gardien-Furtif-Demo-2.mp4)
-- [Project cover image](Videos/Gardien-Furtif-Cover.png)
-
-## Mission objectives
-
-The current story-loot setup uses four original office props:
-
-| Item | Objective type |
-| --- | --- |
+| Item | Role |
+|---|---|
 | **Open Book** | Main objective |
 | **PC Case** | Required loot |
-| **Water Dispenser** | Optional loot |
 | **Projector** | Optional loot |
+| **Water Dispenser** | Optional loot |
 
-Approach an item until its interaction prompt appears, press **E** to collect it, then complete the required objectives and reach the exit.
+The optional items are not required for the main objective. The mission can be configured to require all loot before the exit becomes available.
 
-Optional loot is not required to complete the main objective, but it is part of the heist challenge.
+## Main Features
+
+### Player Controller
+
+- Camera-relative character movement.
+- Walking and sprinting.
+- Stealth crouching with configurable movement behaviour.
+- Smooth character rotation and movement acceleration.
+- Grounding and stability support for stairs and slopes.
+- CharacterController-based movement.
+
+### Dual Camera System
+
+- Third-person view as the default camera mode.
+- First-person view toggle during gameplay.
+- Mouse-look camera control.
+- Player visual visibility is adjusted when switching camera modes.
+
+### Stealth and Guard AI
+
+The security guards use **NavMeshAgent** navigation and a finite state machine built with separate state classes.
+
+The implemented guard states are:
+
+| State | Behaviour |
+|---|---|
+| **Patrol** | Follows assigned patrol waypoints. |
+| **Suspicious** | Reacts to a detected noise and turns toward its source. |
+| **Chase** | Pursues the player's last known position when the player is detected. |
+| **Search** | Investigates the last known position and nearby search points. |
+| **Return** | Returns to patrol behaviour after the search sequence. |
+
+The AI system also includes:
+
+- **VisionSensor:** checks the player's distance, viewing angle, and line of sight. Walls and other blocking objects can prevent detection.
+- **HearingSensor:** receives noise events and checks whether their audible radius reaches the guard.
+- **NoiseSystem:** distributes noise events to listening AI components.
+- **AlertManager:** shares a guard's reported player position with other guards.
+- **GuardMissionFailBridge:** connects the guard's catch event to the mission failure system.
+
+### Footstep and Noise System
+
+Player movement generates noise events that can affect guard behaviour.
+
+The default noise radii are configurable:
+
+- Walking: 5 metres.
+- Sprinting: 9 metres.
+- Crouching: 1.5 metres.
+
+The project also includes separate walking and running sounds for guards. Guard footsteps are audible only when the player and guard are on the same floor and within the configured distance (3 metres by default).
+
+### Interactive Doors
+
+- Approach a door and press **E** to interact.
+- Open and close supported doors.
+- The nearest available door is selected when interaction zones overlap.
+- Guard AI includes door interaction support through the shared <code>IGuardOperableDoor</code> interface.
+
+### Mission and Objective Systems
+
+- Opening mission briefing.
+- Main objective and required / optional loot tracking.
+- Collectible items with configurable data and interaction prompts.
+- World-space objective markers.
+- Objective progress indicators and feedback messages.
+- Exit requirements and mission completion / failure handling.
+- Mission results UI.
+
+### Player Flashlight
+
+- Toggle the flashlight with **F**.
+- In third-person mode, it follows the character's right-hand position when the hand reference is available.
+- In first-person mode, it is positioned beside the active camera.
+- The light beam follows the active camera direction.
+
+### Day and Night
+
+- Switch between day and night using **N**.
+- An on-screen button is also available.
+- The system transitions the selected directional light and ambient environment.
+- Interior point lights remain enabled to preserve visibility inside the building.
 
 ## Controls
 
 | Input | Action |
-| --- | --- |
-| **W / A / S / D** or **Arrow keys** | Move |
-| **Mouse movement** | Look around / rotate the camera |
-| **Left mouse click** | Capture the mouse while looking around (click inside the game view) |
-| **Escape** | Release the mouse cursor |
+|---|---|
+| **W / A / S / D** or **Arrow Keys** | Move |
+| **Mouse Movement** | Look around |
+| **Left Mouse Click** | Capture the cursor inside the game view |
+| **Escape** | Release the cursor |
 | **Left Shift** (hold) | Sprint |
 | **Left Ctrl** (hold) | Crouch / move stealthily |
-| **V** | Switch between Third Person and First Person |
-| **E** | Interact with doors (open / close) and collect mission loot |
-| **F** | Toggle the player's flashlight |
-| **N** | Switch between Day and Night |
+| **V** | Switch between third-person and first-person views |
+| **E** | Interact with doors and collect mission items |
+| **F** | Toggle the flashlight |
+| **N** | Toggle day / night |
 | **Space** or **Enter** | Continue the opening mission briefing |
 
-**Camera note:** The game starts in Third Person. Press **V** at any time to switch to First Person, and press it again to return to Third Person.
+**Camera:** The game starts in third-person mode. Press **V** to switch views.
 
-**Day/Night note:** You can press **N** or use the on-screen Day/Night button.
+**Day / Night:** Use **N** or the on-screen Day / Night button.
 
-## Main features
+## Technical Architecture
 
-- **Player controller:** camera-relative movement, walking, sprinting, crouching, smooth character rotation, and stair / slope handling.
-- **Camera system:** Third-Person and First-Person views with mouse-look.
-- **Interactive doors:** approach a door and use **E** to open or close it.
-- **Mission system:** opening briefing, objective tracking, loot collection, interaction prompts, and mission completion / failure flow.
-- **Guard AI:** security guards follow patrol routes and use their detection behaviours. Being caught can fail the mission.
-- **Player flashlight:** toggle with **F**; it follows the camera in First Person and the character's right hand in Third Person.
-- **Day/Night system:** switch with **N** or the on-screen button.
-- **Guard footsteps:** separate walking and running sounds. Footsteps are audible only when a guard is on the same floor and within **3 metres** of the player.
+The project is organized around separate gameplay systems:
 
-## Requirements
+| System | Main implementation |
+|---|---|
+| Player movement | <code>PlayerMovement</code> |
+| Camera switching | <code>PlayerCameraController</code> |
+| Flashlight | <code>PlayerFlashlight</code> |
+| Day / night | <code>DayNightController</code> |
+| Guard state machine | <code>GuardClassFSM</code>, <code>IState</code>, and individual state classes |
+| Guard perception | <code>VisionSensor</code>, <code>HearingSensor</code> |
+| AI communication | <code>NoiseSystem</code>, <code>AlertManager</code> |
+| Guard mission integration | <code>GuardMissionFailBridge</code> |
+| Guard door interaction | <code>GuardDoor</code>, <code>IGuardOperableDoor</code> |
+| Mission progression | <code>MissionManager</code> |
+| Objective interface | <code>MissionObjectiveTracker</code> |
+| Collectible loot | <code>LootCollectible</code>, <code>LootManager</code> |
 
-- **Unity Editor:** 6000.3.24f1 (Unity 6.3 LTS).
-- Keyboard and mouse.
-- Required Unity packages should be allowed to import when the project is first opened.
+The AI state machine separates each guard behaviour into its own state class. Perception components provide information to the AI, while events are used to communicate noise, alerts, and mission-related changes.
 
-Some third-party asset-pack folders are intentionally excluded from Git version control. If you clone the project on another computer and some environment models, materials, or textures are missing, install the corresponding asset packs separately and let Unity reimport the project.
+## Technology Stack
 
-## Open and run the project
+| Technology | Usage |
+|---|---|
+| **Unity 6.3 LTS — 6000.3.24f1** | Game engine |
+| **C#** | Gameplay and system programming |
+| **AI Navigation 2.0.17** | NavMesh-based guard navigation |
+| **Input System 1.20.0** | Input package included in the project |
+| **Unity UI (uGUI) 2.0.0** | User interface |
+| **TextMesh Pro** | UI text |
+| **CharacterController** | Player locomotion |
+| **NavMeshAgent** | Guard navigation |
+| **Unity Events / C# Events** | Communication between gameplay systems |
 
-1. Clone this repository:
-   `https://github.com/jamallachguer94-creator/GardienFurtif.git`
-2. Open the project with Unity **6000.3.24f1** from Unity Hub.
-3. Wait for the initial asset import and script compilation to finish.
-4. Open `Assets/Scenes/Office_Heist_AI_Test.unity`.
-5. Press **Play** and use the controls above.
+Package dependencies are declared in <code>Packages/manifest.json</code>.
 
-### Creating a standalone build
+## Getting Started
 
-Before building an executable, add the intended gameplay scene to the Unity **Build Profiles** scene list. The repository currently has no scenes preselected in its build configuration.
+### Prerequisites
 
-## Project structure
+- Unity Hub.
+- Unity Editor **6000.3.24f1**.
+- A keyboard and mouse.
+- Enough disk space for the project and its imported assets.
 
-| Folder | Purpose |
-| --- | --- |
-| `Assets/Scenes/` | Office gameplay and test scenes |
-| `Assets/Scripts/Player/` | Player movement, camera, flashlight, and door interaction |
-| `Assets/Scripts/Mission/` | Mission manager, objectives, pickups, and mission UI |
-| `Assets/Scripts/AI/` | Guard AI, patrol routes, sensors, and guard interaction |
-| `Assets/Scripts/Editor/` | Unity Editor setup and helper tools |
-| `Assets/Audio/GuardFootsteps/` | Guard walking and running MP3 clips |
-| `Videos/` | Project demonstrations and cover image (kept outside Unity Assets) |
+### Installation
 
-## Contributors
+1. Clone the repository:
 
-- **Jamal Lachguer** — player gameplay, mission systems, office environment, and project integration.
-- **Miloud Oujakka** — guard AI and patrol behaviour.
+   ~~~bash
+   git clone https://github.com/jamallachguer94-creator/GardienFurtif.git
+   ~~~
+
+2. Open **Unity Hub**.
+3. Select **Add project from disk** and choose the cloned <code>GardienFurtif</code> folder.
+4. Open the project using **Unity 6000.3.24f1**.
+5. Allow Unity to resolve packages, import assets, and compile scripts.
+6. Open the integrated gameplay scene:
+
+   <code>Assets/Scenes/Office_Heist_AI_Test.unity</code>
+
+7. Press **Play** and use the controls listed above.
+
+If Unity reports missing third-party assets, check the [Known Setup Notes](#known-setup-notes) section.
+
+## Building the Project
+
+Before creating a standalone build:
+
+1. Open the project in Unity **6000.3.24f1**.
+2. Open **File → Build Profiles**.
+3. Add the intended gameplay scene to the scene list.
+4. Select the target platform.
+5. Configure the platform settings and build the project.
+
+**Important:** The repository's current <code>ProjectSettings/EditorBuildSettings.asset</code> contains an empty scene list. Add the intended gameplay scene before building; opening the scene in the Editor and pressing Play is separate from configuring a standalone build.
+
+## Project Structure
+
+The main folders are organized as follows:
+
+| Path | Purpose |
+|---|---|
+| <code>Assets/Scenes/</code> | Gameplay and test scenes |
+| <code>Assets/Scripts/Player/</code> | Player movement, camera, flashlight, and player interaction |
+| <code>Assets/Scripts/AI/</code> | Guard AI, navigation behaviour, and integration components |
+| <code>Assets/Scripts/AI/Sensors/</code> | Vision and hearing sensors |
+| <code>Assets/Scripts/AI/StatesClasses/</code> | Guard finite-state-machine implementation |
+| <code>Assets/Scripts/Mission/</code> | Mission manager, objective tracking, loot, and mission UI |
+| <code>Assets/Scripts/Editor/</code> and <code>Assets/Editor/</code> | Unity Editor setup and helper tools |
+| <code>Assets/Prefabs/AI/</code> | Guard AI prefabs |
+| <code>Assets/Audio/GuardFootsteps/</code> | Guard walking and running audio |
+| <code>Assets/ProjectDocumentation/</code> | Project and AI integration notes |
+| <code>Videos/</code> | Demonstration videos and project cover image |
+
+## Testing Checklist
+
+Use this checklist when validating the project in the Unity Editor. Items should be marked only after they have been tested on the current project version.
+
+- [ ] Project opens with Unity <code>6000.3.24f1</code> and packages resolve.
+- [ ] The integrated gameplay scene opens without missing critical references.
+- [ ] Player movement, sprinting, and crouching work as expected.
+- [ ] Third-person and first-person camera switching works.
+- [ ] Door interaction works using **E**.
+- [ ] Required and optional mission items update the objective tracker correctly.
+- [ ] Guards follow their patrol routes using NavMesh.
+- [ ] Guard vision respects distance, angle, and line-of-sight obstruction.
+- [ ] Guard hearing reacts only to noise events within the configured radius.
+- [ ] Guard alerts can be shared with other guards.
+- [ ] Being caught triggers the mission failure flow.
+- [ ] The flashlight can be toggled using **F**.
+- [ ] Day / Night can be changed using **N** and the UI button.
+- [ ] The mission completion and exit requirements behave correctly.
+- [ ] The Unity Console has been checked for errors and relevant warnings.
+
+## Known Setup Notes
+
+- The project targets Unity **6000.3.24f1**. Using a different Editor version may trigger package or serialization changes.
+- Some third-party asset-pack folders are intentionally excluded from Git. If environment models, materials, or textures are missing after cloning, install the corresponding asset packs separately and let Unity reimport them.
+- The scene list in <code>ProjectSettings/EditorBuildSettings.asset</code> is currently empty. Configure the intended scene in Build Profiles before producing a standalone build.
+- A successful project import does not replace a Play Mode test. Validate the gameplay scene and review the Unity Console before presenting or distributing a build.
+
+## Team
+
+| Contributor | Responsibilities |
+|---|---|
+| **Jamal Lachguer** | Player gameplay, mission systems, office environment, and project integration |
+| **Miloud Oujakka** | Guard AI, patrol behaviour, and AI implementation |
 
 ---
 
-*Gardien Furtif — Unity stealth-heist project.*
+<div align="center">
+
+**Gardien Furtif**  
+*Unity 6.3 · C# · Stealth AI · Gameplay Systems*
+
+</div>
