@@ -59,7 +59,7 @@ public static class MissingPrefabGuidScanner
         bool opened = false;
         string scanError = null;
 
-        EditorApplication.logMessageReceived += CaptureLog;
+        Application.logMessageReceived += CaptureLog;
         try
         {
             openedScene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
@@ -73,7 +73,7 @@ public static class MissingPrefabGuidScanner
         }
         finally
         {
-            EditorApplication.logMessageReceived -= CaptureLog;
+            Application.logMessageReceived -= CaptureLog;
 
             if (opened && openedScene.IsValid() && openedScene.isLoaded)
                 EditorSceneManager.CloseScene(openedScene, true);
