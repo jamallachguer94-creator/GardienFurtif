@@ -66,6 +66,10 @@ public class SuspiciousState : IState
 
     public void Tick()
     {
+        // Keep turning toward the most recent glimpse while the player remains visible.
+        if (guard.Vision.DetectionProgress > 0.01f)
+            guard.NoisePosition = guard.Vision.LastSeenPosition;
+
         Vector3 dir = guard.NoisePosition - guard.transform.position;
         dir.y = 0f;
         if (dir.sqrMagnitude > 0.01f)
