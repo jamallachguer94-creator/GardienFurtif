@@ -18,6 +18,8 @@ public class VisionSensor : MonoBehaviour
     [SerializeField, Min(0.05f)] private float acquireTime = 0.15f; // minimum acquisition delay
     [Tooltip("Continuous visibility time required to fully identify the player and start a chase.")]
     [SerializeField, Min(0.1f)] private float visualDetectionTime = 0.85f;
+    [Tooltip("How fast visual awareness drains when the player is out of sight (1 = real time).")]
+    [SerializeField, Min(0f)] private float awarenessDecayRate = 0.6f;
     [SerializeField] private float loseTime = 0.5f;     // seconds hidden before "lost"
     [SerializeField] private float rangeMargin = 1f;    // extra metres once already seeing
     [SerializeField] private float angleMargin = 5f;    // extra degrees once already seeing
@@ -41,6 +43,7 @@ public class VisionSensor : MonoBehaviour
     private float visibleTimer;
     private float hiddenTimer;
     private bool prevVisibleNow;
+    private float nextTargetSearchTime;
 
     // Reused every frame (no memory garbage).
     private readonly RaycastHit[] hitBuffer = new RaycastHit[32];
@@ -62,7 +65,13 @@ public class VisionSensor : MonoBehaviour
 
     private void Update()
     {
-        if (target == null) { FindTarget(); if (target == null) return; }
+        if (target == null)
+        {
+            if (Time.time < nextTargetSearchTime) return;
+            nextTargetSearchTime = Time.time + 1f; // do not search every frame
+            FindTarget();
+            if (target == null) return;
+        }
 
         bool visibleNow = CheckVisible(IsSeeing, out float dist);
         if (visibleNow != prevVisibleNow)
@@ -90,12 +99,15 @@ public class VisionSensor : MonoBehaviour
         else
         {
             hiddenTimer += Time.deltaTime;
-            visibleTimer = 0f;
-            DetectionProgress = 0f;
+            // Awareness drains gradually, so brief glimpses build up suspicion.
+            visibleTimer = Mathf.Max(0f, visibleTimer - Time.deltaTime * awarenessDecayRate);
+            DetectionProgress = Mathf.Clamp01(visibleTimer / Mathf.Max(acquireTime, visualDetectionTime));
 
             if (IsSeeing && hiddenTimer >= loseTime)
             {
                 IsSeeing = false;
+                visibleTimer = 0f;          // fully identified -> lost: reset, the guard now searches
+                DetectionProgress = 0f;
                 Debug.Log($"[VisionSensor] {name}: lost sight of {target.name} (last seen at {LastSeenDistance:F1} m)");
             }
         }

@@ -180,6 +180,7 @@ public class MissionResultsUI : MonoBehaviour
 
     public void ReplayCurrentMission()
     {
+        Time.timeScale = 1f; // never reload with a leftover pause
         Scene current = SceneManager.GetActiveScene();
         SceneManager.LoadScene(current.buildIndex);
     }
