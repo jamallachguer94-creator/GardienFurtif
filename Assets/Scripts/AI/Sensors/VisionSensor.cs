@@ -29,6 +29,7 @@ public class VisionSensor : MonoBehaviour
     [SerializeField] private float debugAngle;
     [SerializeField] private string debugRayHit;
     [SerializeField] private float debugHiddenTimer;
+    [SerializeField, Range(0f, 1f)] private float debugDetectionProgress;
 
     public bool IsSeeing { get; private set; }
     public float DetectionProgress { get; private set; }
@@ -102,6 +103,7 @@ public class VisionSensor : MonoBehaviour
         debugIsSeeing = IsSeeing;
         debugVisibleNow = visibleNow;
         debugHiddenTimer = hiddenTimer;
+        debugDetectionProgress = DetectionProgress;
     }
 
     // useMargin = true when we are already seeing (hysteresis, avoids flicker at the edge)
