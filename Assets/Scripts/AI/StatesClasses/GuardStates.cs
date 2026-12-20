@@ -123,11 +123,11 @@ public class ChaseState : IState
             guard.Agent.SetDestination(guard.Vision.LastSeenPosition);
         }
 
-        if (!caughtRaised &&
-            GuardClassFSM.FlatDistance(guard.transform.position, guard.Vision.LastSeenPosition) <= guard.CatchDistance)
+        if (!caughtRaised && guard.IsWithinCatchRange(guard.Vision.LastSeenPosition))
         {
             caughtRaised = true;
-            Debug.Log($"[FSM-v2] {guard.name}: player caught! (catchDistance={guard.CatchDistance}, flat distance={GuardClassFSM.FlatDistance(guard.transform.position, guard.Vision.LastSeenPosition):F2})");
+            float verticalDistance = Mathf.Abs(guard.transform.position.y - guard.Vision.LastSeenPosition.y);
+            Debug.Log($"[FSM-v2] {guard.name}: player caught! (horizontal={GuardClassFSM.FlatDistance(guard.transform.position, guard.Vision.LastSeenPosition):F2} m, vertical={verticalDistance:F2} m)");
             guard.RaisePlayerCaught();
         }
     }
