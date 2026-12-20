@@ -63,10 +63,7 @@ public static class GardienFurtifProjectAudit
             }
 
             if (!gameplayScene.IsValid() || !gameplayScene.isLoaded)
-            {
-                AddError(report, ref errors, "Unity could not load the primary gameplay scene.");
-                return;
-            }
+                throw new InvalidOperationException("Unity could not load the primary gameplay scene.");
 
             GameObject[] roots = gameplayScene.GetRootGameObjects();
             List<GameObject> allObjects = new List<GameObject>(256);
