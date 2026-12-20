@@ -347,7 +347,14 @@ Use this checklist when validating the project in the Unity Editor. Items should
 
 ### Last verified run
 
-Checked in the Unity Editor (6000.3.28f1, a newer patch than the project's 6000.3.24f1) with `Office_Heist_AI_Test`: the project compiled with 0 errors. In Play Mode all four guards started on their routes. With the player placed in front of Guard_1, the log showed one `Patrol -> Suspicious -> Chase` sequence, a single alert that sent the other three guards to `Search`, and a catch that failed the mission. Not yet re-checked: movement/camera feel, doors, loot and exit flow, flashlight, day/night, and a standalone build.
+Checked in the Unity Editor (6000.3.28f1, a newer patch than the project's 6000.3.24f1) with `Office_Heist_AI_Test`: the project compiled with 0 errors. In Play Mode all four guards started on their routes. With the player placed in front of Guard_1, the log showed one `Patrol -> Suspicious -> Chase` sequence, a single alert that sent the other three guards to `Search`, and a catch that failed the mission.
+
+Second run (20 December 2026), with the three asset packs imported (0 missing prefabs, 0 Console errors or warnings on load):
+- Full mission: entered through the main entrance, took the dossier and all 3 loot items, reached the exit. Result: 3/3 loot, $950/$950, 100%, three stars. Replay reset the mission, and a guard then caught the player again.
+- Guard vision is blocked by walls. Hearing: walking is heard at 3.5 m, crouching only within about 1.5 m, and walls muffle sound.
+- Guards walk between rooms and floors through doors (NavMesh links added at start by `GuardDoor`); a guard went from the ground floor to the dossier room in under 25 s.
+- Windows standalone build: built (288 MB) and ran, with no errors in `Player.log`.
+- Not checked by hand: movement and camera feel with keyboard and mouse.
 
 ## Running the Project Audit
 

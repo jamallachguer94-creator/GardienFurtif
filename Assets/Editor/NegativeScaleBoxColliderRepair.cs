@@ -21,6 +21,23 @@ public static class NegativeScaleBoxColliderRepair
     private const string UnitCubeAssetPath = GeneratedFolder + "/GF_UnitCubeConvex.asset";
     private const string ProxyPrefix = "__GF_ConvexBoxProxy_";
 
+    // When true, results go to the Console instead of modal dialogs (for batch/automation use).
+    private static bool quiet;
+
+    /// <summary>Runs the repair without any dialog, for automation and batch mode.</summary>
+    public static void RepairNegativeScaleBoxCollidersSilently()
+    {
+        quiet = true;
+        try { RepairNegativeScaleBoxColliders(); }
+        finally { quiet = false; }
+    }
+
+    private static void ShowDialog(string title, string message)
+    {
+        if (quiet) Debug.Log("[" + title + "] " + message);
+        else EditorUtility.DisplayDialog(title, message, "OK");
+    }
+
     [MenuItem("Tools/Gardien Furtif/Diagnostics/01 - Repair Negative-Scale BoxColliders")]
     public static void RepairNegativeScaleBoxColliders()
     {
@@ -31,20 +48,18 @@ public static class NegativeScaleBoxColliderRepair
 
         if (propsRoot == null)
         {
-            EditorUtility.DisplayDialog(
+            ShowDialog(
                 "Negative-Scale Collider Repair",
-                "Could not find FOB_LOD/Props in the active scene. Nothing was changed.",
-                "OK");
+                "Could not find FOB_LOD/Props in the active scene. Nothing was changed.");
             return;
         }
 
         Mesh unitCube = LoadOrCreateUnitCube();
         if (unitCube == null)
         {
-            EditorUtility.DisplayDialog(
+            ShowDialog(
                 "Negative-Scale Collider Repair",
-                "Could not create or load the shared convex cube mesh. Nothing was changed.",
-                "OK");
+                "Could not create or load the shared convex cube mesh. Nothing was changed.");
             return;
         }
 
@@ -146,16 +161,15 @@ public static class NegativeScaleBoxColliderRepair
             ? "\n\nConverted objects:\n- " + string.Join("\n- ", report.ToArray())
             : string.Empty;
 
-        EditorUtility.DisplayDialog(
-            "Negative-Scale Collider Repair",
+        ShowDialog(
+                "Negative-Scale Collider Repair",
             "Repaired: " + repaired + "\n" +
             "Already repaired: " + alreadyRepaired + "\n" +
             "Skipped: " + skipped + "\n\n" +
             "Original BoxColliders were retained but disabled. Their convex MeshCollider " +
             "proxies preserve the original box center, dimensions, trigger state and physics material." +
             details +
-            "\n\nSave the scene with Ctrl+S.",
-            "OK");
+            "\n\nSave the scene with Ctrl+S.");
 
         Debug.Log(
             "[Gardien Furtif] Negative-scale collider repair: repaired=" + repaired +
