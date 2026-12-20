@@ -286,7 +286,7 @@ Before creating a standalone build:
 3. Select the target platform.
 4. Configure the platform settings and build the project.
 
-The primary gameplay scene is included in <code>ProjectSettings/EditorBuildSettings.asset</code> on the <code>quality/gardienfurtif-top3</code> branch. Always verify the Build Profiles scene list in the Editor before producing a release build. Opening a scene and pressing Play is separate from creating a standalone build.
+The primary gameplay scene is included in <code>ProjectSettings/EditorBuildSettings.asset</code>. Always verify the Build Profiles scene list in the Editor before producing a release build. Opening a scene and pressing Play is separate from creating a standalone build.
 
 ## Project Structure
 
@@ -336,7 +336,7 @@ The audit is a preflight check, not a substitute for Play Mode testing or a stan
 
 - The project targets Unity **6000.3.24f1**. Using a different Editor version may trigger package or serialization changes.
 - Some third-party asset-pack folders are intentionally excluded from Git. If environment models, materials, or textures are missing after cloning, install the corresponding asset packs separately and let Unity reimport them.
-- The primary gameplay scene is enabled in <code>ProjectSettings/EditorBuildSettings.asset</code> on the <code>quality/gardienfurtif-top3</code> branch. Confirm the scene list in Build Profiles before release builds.
+- The primary gameplay scene is enabled in <code>ProjectSettings/EditorBuildSettings.asset</code>. Confirm the scene list in Build Profiles before release builds.
 - A successful project import does not replace a Play Mode test. Validate guard perception, navigation, mission progression, and the Unity Console before presenting or distributing a build.
 
 ## Team
