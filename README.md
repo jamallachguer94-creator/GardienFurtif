@@ -68,6 +68,7 @@
 - [Controls](#controls)
 - [Technical Architecture](#technical-architecture)
 - [Technology Stack](#technology-stack)
+- [Required Third-Party Asset Packs](#required-third-party-asset-packs)
 - [Getting Started](#getting-started)
 - [Building the Project](#building-the-project)
 - [Project Structure](#project-structure)
@@ -247,6 +248,24 @@ The AI state machine separates each guard behaviour into its own state class. Pe
 | **Unity Events / C# Events** | Communication between gameplay systems |
 
 Package dependencies are declared in <code>Packages/manifest.json</code>.
+
+## Required Third-Party Asset Packs
+
+The primary gameplay scene references third-party assets that are intentionally **not stored in this public repository**. A fresh clone must import the relevant packs through Unity Package Manager before opening the scene if you want the original props and zero missing-prefab references.
+
+See [Required Asset Packs](Assets/ProjectDocumentation/RequiredAssetPacks.md) for the package links, expected import paths, and licensing notes.
+
+| Pack | Publisher | Expected local folder | Status |
+|---|---|---|---|
+| [Office Pack - Free](https://assetstore.unity.com/packages/3d/props/interior/office-pack-free-258600) | nappin | `Assets/nappin/OfficeEssentialsPack/` | Confirmed source for the example missing office-prefab GUIDs listed in `LocalPrefabInventory.txt`. |
+| [Free Open Building](https://assetstore.unity.com/packages/3d/environments/free-open-building-112907) | D Dr.Bean | `Assets/FreeOpenBuilding_1.1.2/` | Present in the local prefab inventory; the scene-specific references should be checked with the missing-prefab scanner. |
+| [(FREE) Ground Textures](https://assetstore.unity.com/packages/2d/textures-materials/free-ground-textures-364358) | AspectStudio | `Assets/AspectStudios/FREE Ground Textures/` | Excluded texture/material pack; it is not listed in the prefab inventory and is not confirmed as a source of missing-prefab errors. |
+
+**Important:** These packs currently appear as free on the Asset Store, but their product pages specify the Standard Unity Asset Store EULA. Free download does not mean the original source assets may be republished in a public Git repository. Each collaborator should obtain the pack through their own Unity account and import it from **Window → Package Manager → My Assets**. Do not commit the original prefabs, models, materials, or textures to this public repository unless the publisher provides explicit redistribution permission.
+
+After importing a pack, preserve its original files and `.meta` files. Do not recreate the prefabs or generate new GUIDs: the scene references the original GUIDs.
+
+To identify exactly which references remain unresolved in a fresh clone, close the gameplay scene and run **Tools → Gardien Furtif → Scan Missing Prefab GUIDs**. The tool writes `Assets/ProjectDocumentation/MissingPrefabReport.txt`, mapping captured Console GUIDs to the local inventory where possible.
 
 ## Getting Started
 
