@@ -26,6 +26,21 @@ public sealed class PlayerCameraController : MonoBehaviour
     [SerializeField] private float maxPitch = 70f;
     [SerializeField] private bool lockCursorOnClick = true;
 
+    [Header("Camera collision")]
+    [SerializeField] private bool avoidObstacles = true;
+    [SerializeField] private LayerMask obstacleMask = ~0;
+    [SerializeField, Min(0.05f)] private float cameraCollisionRadius = 0.25f;
+    [SerializeField, Min(0.2f)] private float minCameraDistance = 0.8f;
+    [SerializeField, Min(0.5f)] private float cameraReturnSpeed = 6f;
+
+    [Tooltip("Scene objects with no colliders (trees) that should still push the camera in. " +
+             "Their shapes are copied into a separate physics world that only this camera queries, " +
+             "so they never block the player, guard vision or noise.")]
+    [SerializeField] private string[] cameraOnlyOccluderNames = { "tree" };
+
+    private PhysicsScene occluderPhysics;
+    private bool hasOccluderPhysics;
+    private float currentDistance = float.MaxValue;
     private float yaw;
     private float pitch = 12f;
     private bool isFirstPerson;
@@ -56,6 +71,66 @@ public sealed class PlayerCameraController : MonoBehaviour
 
         if (playerMovement != null)
             playerMovement.SetCameraTransform(transform);
+    }
+
+    private void Start()
+    {
+        if (avoidObstacles)
+            BuildCameraOnlyOccluders();
+    }
+
+    // Copies the meshes of collider-less scenery (the tree rows) into a private physics
+    // scene. Gameplay physics never sees them; only the camera's sphere cast does.
+    private void BuildCameraOnlyOccluders()
+    {
+        if (cameraOnlyOccluderNames == null || cameraOnlyOccluderNames.Length == 0) return;
+
+        UnityEngine.SceneManagement.Scene proxyScene = default;
+        foreach (string rootName in cameraOnlyOccluderNames)
+        {
+            if (string.IsNullOrEmpty(rootName)) continue;
+            GameObject root = GameObject.Find(rootName);
+            if (root == null) continue;
+
+            foreach (Renderer source in root.GetComponentsInChildren<Renderer>())
+            {
+                Mesh mesh = null;
+                if (source is SkinnedMeshRenderer skinned && skinned.sharedMesh != null)
+                {
+                    mesh = new Mesh();
+                    skinned.BakeMesh(mesh, true);
+                }
+                else if (source is MeshRenderer)
+                {
+                    MeshFilter filter = source.GetComponent<MeshFilter>();
+                    if (filter != null && filter.sharedMesh != null && filter.sharedMesh.isReadable)
+                        mesh = filter.sharedMesh;
+                }
+                if (mesh == null || mesh.vertexCount == 0) continue;
+
+                if (!proxyScene.IsValid())
+                {
+                    proxyScene = UnityEngine.SceneManagement.SceneManager.CreateScene(
+                        "CameraOccluders_" + GetInstanceID(),
+                        new UnityEngine.SceneManagement.CreateSceneParameters(
+                            UnityEngine.SceneManagement.LocalPhysicsMode.Physics3D));
+                }
+
+                GameObject proxy = new GameObject(source.name + "_CameraOccluder");
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(proxy, proxyScene);
+                Transform t = source.transform;
+                proxy.transform.SetPositionAndRotation(t.position, t.rotation);
+                // A baked skinned mesh already includes scale; a plain mesh does not.
+                proxy.transform.localScale = source is SkinnedMeshRenderer ? Vector3.one : t.lossyScale;
+                proxy.AddComponent<MeshCollider>().sharedMesh = mesh;
+            }
+        }
+
+        if (proxyScene.IsValid())
+        {
+            occluderPhysics = proxyScene.GetPhysicsScene();
+            hasOccluderPhysics = true;
+        }
     }
 
     private void Update()
@@ -104,8 +179,33 @@ public sealed class PlayerCameraController : MonoBehaviour
                 : thirdPersonFocusHeight;
 
             Vector3 focusPoint = target.position + Vector3.up * focusHeight;
-            Vector3 cameraOffset = lookRotation * new Vector3(0f, 0f, -thirdPersonDistance);
-            transform.position = focusPoint + cameraOffset;
+            Vector3 back = lookRotation * Vector3.back;
+            float distance = thirdPersonDistance;
+
+            // Pull the camera in front of walls, trees and props so the player stays visible.
+            if (avoidObstacles)
+            {
+                if (Physics.SphereCast(focusPoint, cameraCollisionRadius, back, out RaycastHit hit,
+                        thirdPersonDistance, obstacleMask, QueryTriggerInteraction.Ignore) &&
+                    !hit.transform.IsChildOf(target))
+                {
+                    distance = Mathf.Max(minCameraDistance, hit.distance - cameraCollisionRadius);
+                }
+
+                if (hasOccluderPhysics &&
+                    occluderPhysics.SphereCast(focusPoint, cameraCollisionRadius, back, out RaycastHit leafHit,
+                        distance, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    distance = Mathf.Max(minCameraDistance, leafHit.distance - cameraCollisionRadius);
+                }
+            }
+
+            // Ease back out smoothly, but snap in at once so the camera never clips through.
+            currentDistance = distance < currentDistance
+                ? distance
+                : Mathf.MoveTowards(currentDistance, distance, cameraReturnSpeed * Time.deltaTime);
+
+            transform.position = focusPoint + back * currentDistance;
             transform.rotation = lookRotation;
         }
     }

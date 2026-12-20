@@ -102,6 +102,10 @@ public class MissionGuideUI : MonoBehaviour
             portraitImage.preserveAspect = true;
         }
 
+        // Older saved scenes store "▶", which the TMP font lacks (it shows as a box).
+        if (nextButtonLabel != null && nextButtonLabel.text != ">")
+            nextButtonLabel.text = ">";
+
         // Keep this component active so its typewriter and button callbacks continue running.
         SetPanelVisible(false, false);
     }

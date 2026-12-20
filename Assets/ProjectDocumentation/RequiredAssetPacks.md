@@ -71,4 +71,9 @@ Therefore this repository uses the documentation approach:
 7. Check the Console. If Unity still reports missing prefabs, close the scene and run **Tools → Gardien Furtif → Scan Missing Prefab GUIDs**.
 8. Inspect `Assets/ProjectDocumentation/MissingPrefabReport.txt` to see the exact GUIDs captured during scene loading and their matching local inventory paths.
 
+### After importing
+
+- **Pink ground:** the (FREE) Ground Textures pack ships URP/Lit materials, but this project uses the Built-in render pipeline. `Assets/Editor/UrpMaterialToBuiltInConverter.cs` converts them to the Standard shader automatically after the import (or run **Tools → Gardien Furtif → Fix Pink URP Materials (Built-in)**). It keeps the albedo, normal map, colour, smoothness and tiling.
+- **"BoxCollider does not support negative scale" warnings:** the Free Open Building prefab has 132 mirrored box colliders. Run **Tools → Gardien Furtif → Diagnostics → 01 - Repair Negative-Scale BoxColliders** once and save the scene. It is only a warning; gameplay is unaffected.
+
 A clone without the required package imports is not expected to open the original scene with zero missing-prefab messages. To remove that dependency entirely, the project would need a separate scene revision that replaces each third-party prefab instance with original or appropriately licensed stand-ins; that change must be performed and visually tested in the Unity Editor.
