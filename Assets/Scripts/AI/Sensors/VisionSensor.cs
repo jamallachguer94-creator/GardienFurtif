@@ -15,7 +15,9 @@ public class VisionSensor : MonoBehaviour
     [SerializeField] private string targetTag = "Player";
 
     [Header("Anti-flicker")]
-    [SerializeField] private float acquireTime = 0.15f; // seconds visible before "seen"
+    [SerializeField, Min(0.05f)] private float acquireTime = 0.15f; // minimum acquisition delay
+    [Tooltip("Continuous visibility time required to fully identify the player and start a chase.")]
+    [SerializeField, Min(0.1f)] private float visualDetectionTime = 0.85f;
     [SerializeField] private float loseTime = 0.5f;     // seconds hidden before "lost"
     [SerializeField] private float rangeMargin = 1f;    // extra metres once already seeing
     [SerializeField] private float angleMargin = 5f;    // extra degrees once already seeing
@@ -29,6 +31,7 @@ public class VisionSensor : MonoBehaviour
     [SerializeField] private float debugHiddenTimer;
 
     public bool IsSeeing { get; private set; }
+    public float DetectionProgress { get; private set; }
     public Vector3 LastSeenPosition { get; private set; }
     public float LastSeenDistance { get; private set; }
 
@@ -73,16 +76,22 @@ public class VisionSensor : MonoBehaviour
             hiddenTimer = 0f;
             LastSeenPosition = target.position;
             LastSeenDistance = dist;
-            if (!IsSeeing && visibleTimer >= acquireTime)
+
+            float requiredTime = Mathf.Max(acquireTime, visualDetectionTime);
+            DetectionProgress = Mathf.Clamp01(visibleTimer / requiredTime);
+
+            if (!IsSeeing && visibleTimer >= requiredTime)
             {
                 IsSeeing = true;
-                Debug.Log($"[VisionSensor] {name}: spotted {target.name} at {dist:F1} m");
+                Debug.Log($"[VisionSensor] {name}: identified {target.name} after sustained visibility at {dist:F1} m");
             }
         }
         else
         {
             hiddenTimer += Time.deltaTime;
             visibleTimer = 0f;
+            DetectionProgress = 0f;
+
             if (IsSeeing && hiddenTimer >= loseTime)
             {
                 IsSeeing = false;
