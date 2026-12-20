@@ -20,7 +20,7 @@ public static class MissingPrefabGuidScanner
     private const string ReportPath = "Assets/ProjectDocumentation/MissingPrefabReport.txt";
 
     private static readonly Regex MissingGuidRegex = new Regex(
-        @"Missing Prefab with guid:\\s*([0-9a-f]{32})",
+        @"Missing Prefab with guid:\s*([0-9a-f]{32})",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private sealed class InventoryEntry
@@ -176,7 +176,7 @@ public static class MissingPrefabGuidScanner
             return entries;
 
         Regex lineRegex = new Regex(
-            @"^(.+?)\\s+\\|\\s+GUID:\\s*([0-9a-f]{32})\\s+\\|\\s*(Assets/.+)$",
+            @"^(.+?)\s+\|\s+GUID:\s*([0-9a-f]{32})\s+\|\s*(Assets/.+)$",
             RegexOptions.IgnoreCase);
 
         foreach (string line in File.ReadAllLines(InventoryPath))
