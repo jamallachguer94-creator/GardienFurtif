@@ -61,18 +61,18 @@ public class HearingSensor : MonoBehaviour
         if (effectiveRadius <= 0f)
             return;
 
-        if (useOcclusion && effectiveRadius > 0f)
-        {
-            int blockerCount = CountSoundBlockers(earPosition, toSource, distance);
-            for (int i = 0; i < blockerCount; i++)
-                effectiveRadius *= transmissionPerObstacle;
-        }
+        int blockerCount = useOcclusion
+            ? CountSoundBlockers(earPosition, toSource, distance)
+            : 0;
+
+        for (int i = 0; i < blockerCount; i++)
+            effectiveRadius *= transmissionPerObstacle;
 
         bool heard = distance <= effectiveRadius;
         if (logNoiseDebug)
         {
             string result = heard ? "heard" : "ignored";
-            Debug.Log($"[HearingSensor] {name}: {result} noise at {distance:F1} m (effective radius {effectiveRadius:F1} m, occluders {CountSoundBlockersForDebug(earPosition, toSource, distance)})", this);
+            Debug.Log($"[HearingSensor] {name}: {result} noise at {distance:F1} m (effective radius {effectiveRadius:F1} m, occluders {blockerCount})", this);
         }
 
         if (heard)
@@ -110,8 +110,4 @@ public class HearingSensor : MonoBehaviour
         return blockers;
     }
 
-    private int CountSoundBlockersForDebug(Vector3 origin, Vector3 toSource, float distance)
-    {
-        return CountSoundBlockers(origin, toSource, distance);
-    }
 }
