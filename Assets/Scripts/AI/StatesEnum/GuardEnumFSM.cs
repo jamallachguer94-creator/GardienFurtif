@@ -107,7 +107,7 @@ public class GuardEnumFSM : MonoBehaviour
         // Seeing the player beats everything (except being already in Chase).
         if (vision.IsSeeing && currentState != GuardState.Chase)
             ChangeState(GuardState.Chase, $"identified player at {vision.LastSeenDistance:F1} m");
-        else if (currentState != GuardState.Suspicious &&
+        else if (currentState != GuardState.Chase && currentState != GuardState.Suspicious && !vision.IsSeeing &&
                  vision.DetectionProgress >= suspiciousDetectionThreshold)
         {
             noisePosition = vision.LastSeenPosition;

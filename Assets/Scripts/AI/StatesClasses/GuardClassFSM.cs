@@ -147,7 +147,7 @@ public class GuardClassFSM : MonoBehaviour
             ChangeState(Chase, $"identified player at {Vision.LastSeenDistance:F1} m");
             AlertManager.Report(Vision.LastSeenPosition, gameObject); // tell the other guards
         }
-        else if (current != Suspicious &&
+        else if (current != Chase && current != Suspicious && !Vision.IsSeeing &&
                  Vision.DetectionProgress >= suspiciousDetectionThreshold)
         {
             NoisePosition = Vision.LastSeenPosition;
