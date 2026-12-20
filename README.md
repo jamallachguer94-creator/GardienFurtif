@@ -142,8 +142,8 @@ The implemented guard states are:
 
 The AI system also includes:
 
-- **VisionSensor:** checks the player's distance, viewing angle, and line of sight. Walls and other blocking objects can prevent detection.
-- **HearingSensor:** receives noise events and checks whether their audible radius reaches the guard.
+- **VisionSensor:** checks distance, viewing angle, and obstacle-aware line of sight. Sustained exposure builds visual awareness before a full chase begins.
+- **HearingSensor:** receives noise events, checks their audible range, and attenuates sound through configurable environmental occluders.
 - **NoiseSystem:** distributes noise events to listening AI components.
 - **AlertManager:** shares a guard's reported player position with other guards.
 - **GuardMissionFailBridge:** connects the guard's catch event to the mission failure system.
@@ -282,12 +282,11 @@ If Unity reports missing third-party assets, check the [Known Setup Notes](#know
 Before creating a standalone build:
 
 1. Open the project in Unity **6000.3.24f1**.
-2. Open **File → Build Profiles**.
-3. Add the intended gameplay scene to the scene list.
-4. Select the target platform.
-5. Configure the platform settings and build the project.
+2. Open **File → Build Profiles** and verify that <code>Assets/Scenes/Office_Heist_AI_Test.unity</code> is enabled in the scene list.
+3. Select the target platform.
+4. Configure the platform settings and build the project.
 
-**Important:** The repository's current <code>ProjectSettings/EditorBuildSettings.asset</code> contains an empty scene list. Add the intended gameplay scene before building; opening the scene in the Editor and pressing Play is separate from configuring a standalone build.
+The primary gameplay scene is included in <code>ProjectSettings/EditorBuildSettings.asset</code> on the <code>quality/gardienfurtif-top3</code> branch. Always verify the Build Profiles scene list in the Editor before producing a release build. Opening a scene and pressing Play is separate from creating a standalone build.
 
 ## Project Structure
 
@@ -327,12 +326,18 @@ Use this checklist when validating the project in the Unity Editor. Items should
 - [ ] The mission completion and exit requirements behave correctly.
 - [ ] The Unity Console has been checked for errors and relevant warnings.
 
+## Running the Project Audit
+
+In the Unity Editor, open **Tools → Gardien Furtif → Run Project Audit**. The read-only audit inspects the primary gameplay scene, Build Settings, missing script references, key player and mission components, guard-controller combinations, patrol assignments, and available NavMesh data. It does not save or modify scene objects.
+
+The audit is a preflight check, not a substitute for Play Mode testing or a standalone build.
+
 ## Known Setup Notes
 
 - The project targets Unity **6000.3.24f1**. Using a different Editor version may trigger package or serialization changes.
 - Some third-party asset-pack folders are intentionally excluded from Git. If environment models, materials, or textures are missing after cloning, install the corresponding asset packs separately and let Unity reimport them.
-- The scene list in <code>ProjectSettings/EditorBuildSettings.asset</code> is currently empty. Configure the intended scene in Build Profiles before producing a standalone build.
-- A successful project import does not replace a Play Mode test. Validate the gameplay scene and review the Unity Console before presenting or distributing a build.
+- The primary gameplay scene is enabled in <code>ProjectSettings/EditorBuildSettings.asset</code> on the <code>quality/gardienfurtif-top3</code> branch. Confirm the scene list in Build Profiles before release builds.
+- A successful project import does not replace a Play Mode test. Validate guard perception, navigation, mission progression, and the Unity Console before presenting or distributing a build.
 
 ## Team
 
