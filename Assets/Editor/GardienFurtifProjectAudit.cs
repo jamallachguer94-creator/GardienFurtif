@@ -226,7 +226,10 @@ public static class GardienFurtifProjectAudit
         else
             Debug.Log(finalReport);
 
-        EditorUtility.DisplayDialog("Gardien Furtif — Project Audit", finalReport, "OK");
+        EditorUtility.DisplayDialog(
+            "Gardien Furtif — Project Audit",
+            "Errors: " + errors + "\\nWarnings: " + warnings + "\\n\\nThe full audit report is available in the Unity Console.",
+            "OK");
     }
 
     private static void CollectHierarchy(Transform current, List<GameObject> results)
