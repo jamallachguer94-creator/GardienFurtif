@@ -777,7 +777,7 @@ public class MissionManager : MonoBehaviour
         nextColors.pressedColor = new Color(0.18f, 0.12f, 0.08f, 1f);
         nextButton.colors = nextColors;
 
-        TMP_Text nextButtonLabel = CreateUIText("NextArrow", nextRect, font, "▶", 30,
+        TMP_Text nextButtonLabel = CreateUIText("NextArrow", nextRect, font, ">", 30,
             FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
         nextButtonLabel.rectTransform.offsetMin = Vector2.zero;
         nextButtonLabel.rectTransform.offsetMax = Vector2.zero;
